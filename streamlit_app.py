@@ -297,21 +297,21 @@ with hero_esq:
         """
         <div class="mindora-hero">
           <div class="mindora-badges">
-            <span class="m-badge m-badge-new">IA Aplicada · Portfólio</span>
-            <span class="m-badge m-badge-pop">Saída Estruturada JSON</span>
-            <span class="m-badge m-badge-sage">Orçamento Auditado</span>
+            <span class="m-badge m-badge-new">Roteiros Sob Medida</span>
+            <span class="m-badge m-badge-pop">Manhã, Tarde e Noite</span>
+            <span class="m-badge m-badge-sage">Orçamento Claro</span>
           </div>
-          <h1 class="mindora-title">Viaje mais, planeje com <em>precisão</em></h1>
+          <h1 class="mindora-title">Viaje mais, planeje com <em>tranquilidade</em></h1>
           <p class="mindora-sub">
-            Informe destino, dias, grupo e orçamento. O <strong>Google Gemini</strong> sugere o roteiro dia a dia e o nosso servidor Python soma os custos, confere o limite de 110% e valida o ritmo sem confiar na matemática da IA.
+            Informe destino, dias, grupo e orçamento. Receba em segundos um roteiro completo dia a dia com estimativa de gastos organizada por categoria e lista de bagagem.
           </p>
           <div class="trusted-box">
-            <span class="trusted-caption">Construído com arquitetura auditada:</span>
+            <span class="trusted-caption">Tudo pronto em um só lugar:</span>
             <div class="trusted-pills">
-              <span class="trusted-pill">Python + FastAPI</span>
-              <span class="trusted-pill">Google Gemini SDK</span>
-              <span class="trusted-pill">Pydantic v2</span>
-              <span class="trusted-pill">Pytest</span>
+              <span class="trusted-pill">Manhã, tarde e noite</span>
+              <span class="trusted-pill">Gastos por categoria</span>
+              <span class="trusted-pill">Lista de bagagem</span>
+              <span class="trusted-pill">Download e Google Maps</span>
             </div>
           </div>
         </div>
@@ -475,13 +475,9 @@ if "resultado" in st.session_state:
     with topo1:
         st.header(f"Roteiro: {roteiro.destino}")
         selo_tempo = (
-            "Exemplo auditado pelo servidor"
+            "Roteiro de inspiração"
             if dados_atuais.tempo_s <= 0
-            else (
-                f"Autocorrigido na {dados_atuais.tentativas}ª tentativa · {dados_atuais.tempo_s:.2f}s"
-                if dados_atuais.corrigido or dados_atuais.tentativas > 1
-                else f"Auditado na 1ª tentativa · {dados_atuais.tempo_s:.2f}s"
-            )
+            else f"Pronto em {dados_atuais.tempo_s:.1f}s"
         )
         st.write(
             f"**{pedido_atual.dias} dia(s)** · **{pedido_atual.viajantes} viajante(s)** · "
@@ -490,7 +486,7 @@ if "resultado" in st.session_state:
         st.write(roteiro.resumo)
     with topo2:
         st.download_button(
-            "Baixar Markdown (.md)",
+            "Baixar roteiro",
             data=_gerar_markdown(pedido_atual, dados_atuais),
             file_name="roteiro-viagem.md",
             mime="text/markdown",
@@ -505,7 +501,7 @@ if "resultado" in st.session_state:
         for aviso in dados_atuais.avisos:
             st.warning(f"Verificação do servidor: {aviso}")
 
-    st.subheader("Painel de Orçamento (Calculado pelo Servidor)")
+    st.subheader("Painel de Orçamento")
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Total estimado", formatar_brl(orc.total_brl), f"{orc.percentual_usado:.1f}% do orçamento")
     m2.metric("Seu orçamento", formatar_brl(orc.orcamento_brl))
@@ -548,7 +544,7 @@ if "resultado" in st.session_state:
     col_bag, col_dicas = st.columns(2)
     with col_bag:
         if dados_atuais.checklist_bagagem:
-            st.subheader("Checklist de Bagagem (Gerado em Python)")
+            st.subheader("O que levar na mala")
             for idx, item in enumerate(dados_atuais.checklist_bagagem):
                 st.checkbox(item, key=f"bag_{idx}")
     with col_dicas:
@@ -571,27 +567,25 @@ else:
     )
 
 # ---------------------------------------------------------------------------
-# Seção de Arquitetura
+# Perguntas Frequentes do Viajante
 # ---------------------------------------------------------------------------
 st.divider()
-st.subheader("Como o Planejador Funciona por Dentro")
-with st.expander("Por que a IA não faz as contas do orçamento?", expanded=True):
+st.subheader("Perguntas Frequentes")
+with st.expander("O orçamento informado inclui as passagens de ida e volta?", expanded=True):
     st.write(
-        "Modelos de linguagem (LLMs) preveem palavras e frequentemente erram somas aritméticas. "
-        "Aqui o Google Gemini apenas estima o custo individual de cada atividade em JSON estruturado "
-        "(**Pydantic v2**), e o módulo Python `app/orcamento.py` soma tudo no servidor com precisão determinística."
+        "Não. O valor do orçamento considera suas despesas no destino: **hospedagem, refeições, "
+        "passeios e transporte local** (como metrô, ônibus ou aplicativos). Passagens aéreas ou "
+        "rodoviárias até a cidade devem ser calculadas à parte."
     )
-with st.expander("Como funciona a verificação e autocorreção sem loop infinito?"):
+with st.expander("Os custos mostrados são por pessoa ou para o grupo inteiro?"):
     st.write(
-        "Quando o JSON chega da IA, `app/verificacao.py` confere três regras em código: se o número de dias "
-        "está exato, se o total não passou de **110% do orçamento** e se a quantidade de atividades respeita "
-        "o ritmo escolhido. Se falhar, um único bloco `if` (nunca um laço `while`) reenvia o prompt **uma vez** apontando o erro exato."
+        "Todos os valores de hospedagem e atividades já mostram o **total estimado para o grupo inteiro** "
+        "que você informou. No painel de orçamento você também vê quanto isso representa por pessoa a cada dia."
     )
-with st.expander("Como o site se protege contra Prompt Injection, XSS e abuso de cota?"):
+with st.expander("Como faço para salvar ou levar o roteiro na viagem?"):
     st.write(
-        "Os textos livres têm caracteres `< >` removidos e são isolados dentro de tags `<pedido>...</pedido>` "
-        "tratadas como dados; o frontend FastAPI usa `document.createElement` e `textContent` "
-        "sob uma **Content-Security-Policy** restritiva; e o backend aplica idempotência, rate limit por IP e limite diário global."
+        "No topo do resultado você pode baixar o arquivo do roteiro para salvar no celular ou computador, "
+        "e clicar em **Ver no mapa** ao lado de cada passeio ou restaurante para abrir direto no Google Maps."
     )
 
 st.caption("Aviso: Os preços são estimativas geradas por IA e podem variar. Confira valores reais antes de reservar.")
