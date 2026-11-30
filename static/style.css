@@ -1329,7 +1329,39 @@ fieldset[aria-invalid="true"] .opcoes {
   flex-shrink: 0;
 }
 .atividade-nome { font-weight: 700; font-size: 1rem; }
+.atividade-direita {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  justify-self: end;
+}
 .atividade-custo { font-weight: 700; font-size: 1rem; white-space: nowrap; }
+.link-mapa {
+  min-height: var(--alvo-toque);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-1) var(--s-3);
+  border-radius: 999px;
+  border: 1px solid var(--borda-forte);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.link-mapa:hover {
+  border-color: var(--laranja);
+  background: var(--campo-fundo);
+}
+.link-mapa:active { transform: scale(0.96); }
+.meta-telemetria {
+  margin-top: var(--s-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
 .atividade-descricao {
   grid-column: 1 / -1;
   margin: 0;

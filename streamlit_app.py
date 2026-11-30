@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
+from urllib.parse import quote_plus
 import uuid
 
 import streamlit as st
@@ -473,9 +474,18 @@ if "resultado" in st.session_state:
     topo1, topo2, topo3 = st.columns([2.6, 1, 0.7])
     with topo1:
         st.header(f"Roteiro: {roteiro.destino}")
+        selo_tempo = (
+            "Exemplo auditado pelo servidor"
+            if dados_atuais.tempo_s <= 0
+            else (
+                f"Autocorrigido na {dados_atuais.tentativas}ª tentativa · {dados_atuais.tempo_s:.2f}s"
+                if dados_atuais.corrigido or dados_atuais.tentativas > 1
+                else f"Auditado na 1ª tentativa · {dados_atuais.tempo_s:.2f}s"
+            )
+        )
         st.write(
             f"**{pedido_atual.dias} dia(s)** · **{pedido_atual.viajantes} viajante(s)** · "
-            f"ritmo **{pedido_atual.ritmo}** · **{pedido_atual.epoca}**"
+            f"ritmo **{pedido_atual.ritmo}** · **{pedido_atual.epoca}** · `{selo_tempo}`"
         )
         st.write(roteiro.resumo)
     with topo2:
@@ -527,7 +537,11 @@ if "resultado" in st.session_state:
                 st.markdown(f"#### {ROTULOS_PERIODO[periodo]}")
                 for a in atividades:
                     custo_txt = formatar_brl(a.custo_brl) if a.custo_brl > 0 else "Grátis"
-                    st.markdown(f"- **{a.nome}** (`{a.categoria}` · **{custo_txt}**): {a.descricao}")
+                    if a.categoria in ("passeio", "refeicao"):
+                        url_mapa = f"https://www.google.com/maps/search/?api=1&query={quote_plus(f'{a.nome} {roteiro.destino}')}"
+                        st.markdown(f"- **{a.nome}** (`{a.categoria}` · **{custo_txt}** · [Ver no mapa]({url_mapa})): {a.descricao}")
+                    else:
+                        st.markdown(f"- **{a.nome}** (`{a.categoria}` · **{custo_txt}**): {a.descricao}")
             if dia.dica_do_dia:
                 st.success(f"**Dica do dia:** {dia.dica_do_dia}")
 

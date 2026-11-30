@@ -1,11 +1,12 @@
 # Planejador de Viagem com IA
 
+[![Testes Automatizados](https://github.com/ticiacruzcosta/planejador-viagem/actions/workflows/testes.yml/badge.svg)](https://github.com/ticiacruzcosta/planejador-viagem/actions/workflows/testes.yml)
+
 Site que gera um **roteiro de viagem dia a dia** (manhã, tarde e noite) com **painel de orçamento**, a partir de destino, dias, viajantes, orçamento, época, interesses e ritmo. Usa o **Google Gemini** com saída estruturada. O diferencial: **a IA sugere, o código confere**. As contas e as verificações são feitas pelo servidor, não pelo modelo.
 
-🔗 **Demo online (Streamlit Cloud):** [https://planejador-viagem.streamlit.app/](https://planejador-viagem.streamlit.app/)
+**Demo online (Streamlit Cloud):** [https://planejador-viagem.streamlit.app/](https://planejador-viagem.streamlit.app/)
 
-![Demonstração](docs/demo.gif)
-<!-- Grave um GIF do site funcionando, salve como docs/demo.gif e ele aparecerá aqui. -->
+![Prévia da interface do Planejador de Viagem com IA](docs/preview.svg)
 
 ---
 
@@ -160,19 +161,14 @@ O núcleo de engenharia em `app/` é desacoplado da interface, então o projeto 
 - **Preços são estimativas** da IA, sem consulta a fontes reais de preço. Podem estar desatualizados ou errados.
 - **Rate limit em memória**: zera quando o servidor reinicia e não é compartilhado entre várias instâncias.
 - **IP atrás de proxy**: o limite por IP confia no cabeçalho `X-Forwarded-For`. Um cliente mal-intencionado pode tentar forjá-lo, mas o **limite diário global** continua protegendo a cota.
-- A verificação checa **dias e orçamento**, mas não confere se as atrações existem nem se as distâncias são realistas.
-- O ritmo (número de atividades por dia) é pedido no prompt, mas não é verificado em código.
+- A verificação checa **dias, ritmo por dia e orçamento**, mas não confere se as atrações existem nem se as distâncias são realistas.
 - A IA pode sugerir lugares fechados naquela época do ano.
 
 ## Próximos passos
 
-- Rate limit com **Redis** (persistente e compartilhado entre instâncias).
-- Verificar em código também o **ritmo** (quantidade de atividades por dia).
-- **Streaming** da resposta, para mostrar o roteiro sendo gerado.
-- Mapa com as atividades de cada dia.
-- Cache de roteiros para pedidos idênticos (economiza cota).
-- Testes de ponta a ponta do frontend (Playwright).
-- Observabilidade: medir latência, taxa de correção e erros da IA.
+- Rate limit e cache distribuídos com **Redis** (persistentes e compartilhados entre instâncias).
+- **Streaming** da resposta, para mostrar cada dia do roteiro à medida que é gerado.
+- Testes de ponta a ponta do navegador com **Playwright**.
 
 ---
 

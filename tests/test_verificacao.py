@@ -117,3 +117,13 @@ def test_detecta_ritmo_fora_da_faixa():
     assert "ritmo 'intenso'" in problemas[0]
     assert "dia 1 (3)" in problemas[0]
 
+
+def test_registra_tentativas_e_tempo_de_execucao(pedido):
+    direto = gerar(pedido, ClienteFalso(roteiro_json(dias=2)))
+    assert direto.tentativas == 1
+    assert direto.tempo_s >= 0
+
+    com_correcao = gerar(pedido, ClienteFalso(roteiro_json(dias=3), roteiro_json(dias=2)))
+    assert com_correcao.tentativas == 2
+    assert com_correcao.tempo_s >= 0
+
