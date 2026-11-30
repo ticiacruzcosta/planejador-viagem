@@ -4,7 +4,7 @@ services:
     name: planejador-viagem-ia
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements-api.txt
     # --proxy-headers: lê o IP real do visitante (o Render fica na frente como proxy).
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /api/saude
