@@ -130,7 +130,23 @@ Os testes usam um **cliente de IA falso** (`tests/conftest.py`): não chamam o G
 
 O modelo vem da variável `GEMINI_MODEL`. O padrão `gemini-3.5-flash-lite` aparecia com o selo **Stable** na [lista oficial de modelos](https://ai.google.dev/gemini-api/docs/models) em novembro de 2026. Os nomes mudam com frequência: **confira a lista antes de publicar** e veja se a sua chave tem acesso e cota para o modelo escolhido.
 
-## Deploy no Render
+## Deploy (Render ou Streamlit Community Cloud)
+
+O núcleo de engenharia em `app/` é desacoplado da interface, então o projeto oferece **duas formas de deploy gratuito**:
+
+### Opção 1 — Deploy no Streamlit Community Cloud (Mais rápido, 100% grátis e sem cartão)
+
+1. Acesse [share.streamlit.io](https://share.streamlit.io) e entre com sua conta do GitHub.
+2. Clique em **Create app**, escolha o repositório `ticiacruzcosta/planejador-viagem`, branch `main`, e em **Main file path** digite `streamlit_app.py`.
+3. (Opcional) Em **Advanced settings → Secrets**, adicione:
+   ```toml
+   GEMINI_API_KEY = "sua_chave_aqui"
+   GEMINI_MODEL = "gemini-3.5-flash-lite"
+   ```
+   *(Mesmo sem chave configurada, os botões de **Destinos Populares** e **Ver Roteiro de Exemplo** funcionam online!)*
+4. Clique em **Deploy!**.
+
+### Opção 2 — Deploy da aplicação completa (FastAPI + HTML/CSS/JS) no Render
 
 1. Suba o projeto para o GitHub (confira que o `.env` **não** foi junto: `git status`).
 2. No [Render](https://render.com), clique em **New → Blueprint** e escolha o repositório. O `render.yaml` já define o build, o start e o health check (`/api/saude`).
