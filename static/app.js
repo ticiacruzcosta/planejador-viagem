@@ -755,9 +755,55 @@ function subtotalDoDia(dia) {
 /* ------------------------------------------------------------------ */
 /* Renderização do resultado (100% textContent)                         */
 /* ------------------------------------------------------------------ */
+function rotuloTelemetria(dados) {
+  const tempo = Number(dados.tempo_s) || 0;
+  const tentativas = Number(dados.tentativas) || 1;
+  if (tempo <= 0) return "Exemplo auditado pelo servidor";
+  const textoTempo = `${tempo.toLocaleString("pt-BR")}s`;
+  return dados.corrigido || tentativas > 1
+    ? `Autocorrigido na ${tentativas}ª tentativa · ${textoTempo}`
+    : `Auditado na 1ª tentativa · ${textoTempo}`;
+}
+
+function urlGoogleMaps(nomeAtividade, destino) {
+  const busca = `${nomeAtividade} ${destino || ""}`.trim();
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busca)}`;
+}
+
 function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
   const { roteiro, avisos = [], checklist_bagagem: bagagem = [] } = dados;
   const blocos = [];
+
+  const botaoCompartilhar = el("button", {
+    classe: "btn btn-contorno btn-pequeno",
+    texto: "Compartilhar",
+    attrs: { type: "button" },
+  });
+  botaoCompartilhar.addEventListener("click", async () => {
+    if (!ultimoRoteiro || botaoCompartilhar.disabled) return;
+    botaoCompartilhar.disabled = true;
+    const textoMd = gerarMarkdown(ultimoRoteiro);
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: `Roteiro: ${roteiro.destino}`,
+          text: textoMd,
+        });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(textoMd);
+        botaoCompartilhar.textContent = "Copiado";
+      }
+    } catch (erro) {
+      if (!erro || erro.name !== "AbortError") {
+        botaoCompartilhar.textContent = "Indisponível";
+      }
+    } finally {
+      setTimeout(() => {
+        botaoCompartilhar.textContent = "Compartilhar";
+        botaoCompartilhar.disabled = false;
+      }, 1600);
+    }
+  });
 
   const botaoCopiar = el("button", {
     classe: "btn btn-contorno btn-pequeno",
@@ -813,8 +859,11 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
         el("div", {}, [
           el("h2", { texto: `Roteiro: ${roteiro.destino}` }),
           el("p", { texto: `${pedido.dias} dia(s) · ${pedido.viajantes} viajante(s) · ritmo ${pedido.ritmo} · ${pedido.epoca}` }),
+          el("div", { classe: "meta-telemetria" }, [
+            el("span", { classe: "badge-tag badge-popular", texto: rotuloTelemetria(dados) }),
+          ]),
         ]),
-        el("div", { classe: "acoes-roteiro" }, [botaoCopiar, botaoImprimir, botaoLimpar, botaoBaixar]),
+        el("div", { classe: "acoes-roteiro" }, [botaoCompartilhar, botaoCopiar, botaoImprimir, botaoLimpar, botaoBaixar]),
       ]),
       el("p", { texto: roteiro.resumo }),
     ])
@@ -840,7 +889,7 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
 
   roteiro.dias.forEach((dia) => {
     blocos.push(
-      cartaoDia(dia, () => {
+      cartaoDia(dia, roteiro.destino, () => {
         salvarNoNavegador();
         containerOrcamento.replaceChildren(painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro)));
       })
@@ -956,7 +1005,7 @@ function painelOrcamento(orc) {
   ]);
 }
 
-function cartaoDia(dia, aoAlterarSimulacao) {
+function cartaoDia(dia, destino, aoAlterarSimulacao) {
   const spanSubtotal = el("span", { classe: "dia-subtotal", texto: `Total do dia: ${brl(subtotalDoDia(dia))}` });
 
   const periodos = ["manha", "tarde", "noite"]
@@ -966,7 +1015,7 @@ function cartaoDia(dia, aoAlterarSimulacao) {
         if (atividade.periodo !== periodo) return;
         const chave = `${dia.numero}-${idx}`;
         itens.push(
-          itemAtividade(atividade, chave, () => {
+          itemAtividade(atividade, destino, chave, () => {
             spanSubtotal.textContent = `Total do dia: ${brl(subtotalDoDia(dia))}`;
             if (aoAlterarSimulacao) aoAlterarSimulacao();
           })
@@ -1000,7 +1049,7 @@ function cartaoDia(dia, aoAlterarSimulacao) {
   ].filter(Boolean));
 }
 
-function itemAtividade(atividade, chave, aoMudar) {
+function itemAtividade(atividade, destino, chave, aoMudar) {
   const ativa = !atividadesExcluidas.has(chave);
   const check = el("input", {
     classe: "atividade-check",
@@ -1008,13 +1057,30 @@ function itemAtividade(atividade, chave, aoMudar) {
   });
   check.checked = ativa;
 
+  const mostrarMapa = atividade.categoria === "passeio" || atividade.categoria === "refeicao";
+  const linkMapa = mostrarMapa
+    ? el("a", {
+        classe: "link-mapa",
+        texto: "Ver no mapa",
+        attrs: {
+          href: urlGoogleMaps(atividade.nome, destino),
+          target: "_blank",
+          rel: "noopener noreferrer",
+          "aria-label": `Ver ${atividade.nome} no Google Maps`,
+        },
+      })
+    : null;
+
   const li = el("li", { classe: `atividade${ativa ? "" : " desativada"}` }, [
     el("label", { classe: "atividade-check-label" }, [
       check,
       el("span", { classe: "atividade-nome", texto: atividade.nome }),
       el("span", { classe: `selo cat-${atividade.categoria}`, texto: ROTULO_SELO[atividade.categoria] || atividade.categoria }),
     ]),
-    el("span", { classe: "atividade-custo", texto: atividade.custo_brl > 0 ? brl(atividade.custo_brl) : "Grátis" }),
+    el("div", { classe: "atividade-direita" }, [
+      linkMapa,
+      el("span", { classe: "atividade-custo", texto: atividade.custo_brl > 0 ? brl(atividade.custo_brl) : "Grátis" }),
+    ]),
     el("p", { classe: "atividade-descricao", texto: atividade.descricao }),
   ]);
 

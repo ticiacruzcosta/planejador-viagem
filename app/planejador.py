@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 
 from pydantic import ValidationError
 
@@ -57,17 +58,20 @@ def interpretar_roteiro(texto: str) -> RoteiroIA:
 
 
 async def gerar_roteiro(pedido: PedidoRoteiro, cliente: ClienteIA) -> RespostaRoteiro:
+    inicio = time.perf_counter()
     mensagens: list[Mensagem] = [("user", montar_prompt_usuario(pedido))]
 
     # 1ª tentativa. Se falhar aqui, o erro sobe e vira 502.
     texto = await cliente.gerar(PROMPT_SISTEMA, mensagens)
     roteiro = interpretar_roteiro(texto)
     problemas = verificar_roteiro(roteiro, pedido)
+    tentativas = 1
     corrigido = False
     avisos: list[str] = []
 
     # Correção: no máximo UMA vez (if, não while).
     if problemas:
+        tentativas = 2
         logger.info("Roteiro com problemas, pedindo correção: %s", problemas)
         mensagens_correcao: list[Mensagem] = [
             *mensagens,
@@ -86,11 +90,24 @@ async def gerar_roteiro(pedido: PedidoRoteiro, cliente: ClienteIA) -> RespostaRo
 
     # O que ainda estiver errado vira aviso para o usuário.
     avisos = problemas + avisos
+    duracao_s = round(time.perf_counter() - inicio, 2)
+
+    logger.info(
+        "roteiro_concluido destino=%r dias=%d tentativas=%d corrigido=%s avisos=%d tempo_s=%.2f",
+        pedido.destino,
+        pedido.dias,
+        tentativas,
+        corrigido,
+        len(avisos),
+        duracao_s,
+    )
 
     return RespostaRoteiro(
         roteiro=roteiro,
         orcamento=calcular_orcamento(roteiro, pedido),
         avisos=avisos,
         corrigido=corrigido,
+        tentativas=tentativas,
+        tempo_s=duracao_s,
         checklist_bagagem=gerar_checklist_bagagem(pedido),
     )

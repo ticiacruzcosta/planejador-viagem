@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" role="img" aria-label="Prévia da interface do Voyage IA — Planejador de Viagem com IA">
+  <defs>
+    <linearGradient id="bgHero" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A2332"/>
+      <stop offset="55%" stop-color="#283850"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+    <linearGradient id="barUse" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2E7D6B"/>
+      <stop offset="100%" stop-color="#F39200"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fundo da aplicação -->
+  <rect width="1200" height="680" rx="20" fill="#F4F6F9"/>
+
+  <!-- Barra de janela do navegador -->
+  <rect x="24" y="20" width="1152" height="44" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <circle cx="50" cy="42" r="6" fill="#FB7185"/>
+  <circle cx="70" cy="42" r="6" fill="#FBBF24"/>
+  <circle cx="90" cy="42" r="6" fill="#4ADE80"/>
+  <rect x="380" y="30" width="440" height="24" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="600" y="46" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" fill="#4B5563">planejador-viagem.streamlit.app · localhost:8000</text>
+
+  <!-- Coluna Esquerda: Hero + Resumo do Pedido -->
+  <rect x="48" y="88" width="470" height="250" rx="24" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <rect x="76" y="114" width="136" height="24" rx="12" fill="#FCE7EB"/>
+  <text x="144" y="130" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#9F1239">IA Aplicada · Portfólio</text>
+
+  <text x="76" y="174" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#1A2332">Viaje mais, planeje</text>
+  <text x="76" y="210" font-family="Georgia, serif" font-style="italic" font-size="30" font-weight="700" fill="#B45309">com precisão</text>
+  <text x="76" y="242" font-family="system-ui, sans-serif" font-size="14" fill="#4B5563">O Gemini sugere as atrações em JSON validado (Pydantic v2)</text>
+  <text x="76" y="262" font-family="system-ui, sans-serif" font-size="14" fill="#4B5563">e o servidor Python soma e audita 100% do orçamento.</text>
+
+  <rect x="76" y="284" width="164" height="36" rx="18" fill="#1A2332"/>
+  <text x="158" y="307" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Gerar roteiro com IA</text>
+  <rect x="252" y="284" width="190" height="36" rx="18" fill="#FCE7EB" stroke="#F3B8C4"/>
+  <text x="347" y="307" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#881337">Carregar roteiro exemplo</text>
+
+  <!-- Cartão Dia 1 (Esquerda Inferior) -->
+  <rect x="48" y="358" width="470" height="292" rx="24" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="76" y="390" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#B45309">DIA 1 · LISBOA, PORTUGAL</text>
+  <text x="76" y="414" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#1A2332">Baixa, Chiado e Miradouros</text>
+  <rect x="352" y="394" width="140" height="26" rx="13" fill="#DCFCE7"/>
+  <text x="422" y="411" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#15803D">Total: R$ 1.005,00</text>
+  <line x1="76" y1="432" x2="490" y2="432" stroke="#E2E8F0"/>
+
+  <!-- Atividade 1 -->
+  <rect x="76" y="450" width="16" height="16" rx="4" fill="#15803D"/>
+  <path d="M80 458l3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  <text x="102" y="463" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1A2332">Praça do Comércio e Santa Justa</text>
+  <rect x="334" y="446" width="84" height="24" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="376" y="462" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1A2332">Ver no mapa</text>
+  <text x="490" y="463" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1A2332">R$ 65,00</text>
+  <text x="102" y="484" font-family="system-ui, sans-serif" font-size="13" fill="#4B5563">Caminhada pelo centro histórico até o mirante.</text>
+  <line x1="76" y1="500" x2="490" y2="500" stroke="#E2E8F0"/>
+
+  <!-- Atividade 2 -->
+  <rect x="76" y="518" width="16" height="16" rx="4" fill="#15803D"/>
+  <path d="M80 526l3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  <text x="102" y="531" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1A2332">Almoço em tasca no Chiado</text>
+  <rect x="334" y="514" width="84" height="24" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="376" y="530" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1A2332">Ver no mapa</text>
+  <text x="490" y="531" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#1A2332">R$ 220,00</text>
+  <text x="102" y="552" font-family="system-ui, sans-serif" font-size="13" fill="#4B5563">Prato tradicional português para duas pessoas.</text>
+
+  <!-- Dica do dia -->
+  <rect x="76" y="576" width="414" height="50" rx="10" fill="#FEF3C7"/>
+  <rect x="76" y="576" width="4" height="50" rx="2" fill="#F39200"/>
+  <text x="92" y="606" font-family="system-ui, sans-serif" font-size="13" fill="#92400E">Dica do dia: Compre o cartão Viva Viagem recarregável no metrô.</text>
+
+  <!-- Coluna Direita: Painel de Orçamento Auditado pelo Servidor -->
+  <rect x="542" y="88" width="610" height="562" rx="24" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <text x="574" y="128" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#1A2332">Painel de orçamento</text>
+  <rect x="930" y="108" width="190" height="26" rx="13" fill="#E0ECFA"/>
+  <text x="1025" y="125" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#1E3A8A">Auditado na 1ª tentativa · 2,1s</text>
+  <text x="574" y="152" font-family="system-ui, sans-serif" font-size="13" fill="#4B5563">Somas determinísticas calculadas em Python a partir das estimativas da IA.</text>
+
+  <!-- 4 Métricas -->
+  <line x1="574" y1="178" x2="574" y2="232" stroke="#CBD5E1" stroke-width="3"/>
+  <text x="588" y="194" font-family="system-ui, sans-serif" font-size="12" fill="#4B5563">Total estimado</text>
+  <text x="588" y="222" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#1A2332">R$ 3.140,00</text>
+
+  <line x1="726" y1="178" x2="726" y2="232" stroke="#CBD5E1" stroke-width="3"/>
+  <text x="740" y="194" font-family="system-ui, sans-serif" font-size="12" fill="#4B5563">Seu orçamento</text>
+  <text x="740" y="222" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#1A2332">R$ 3.600,00</text>
+
+  <line x1="878" y1="178" x2="878" y2="232" stroke="#CBD5E1" stroke-width="3"/>
+  <text x="892" y="194" font-family="system-ui, sans-serif" font-size="12" fill="#4B5563">Sobra</text>
+  <text x="892" y="222" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#15803D">R$ 460,00</text>
+
+  <line x1="1014" y1="178" x2="1014" y2="232" stroke="#CBD5E1" stroke-width="3"/>
+  <text x="1028" y="194" font-family="system-ui, sans-serif" font-size="12" fill="#4B5563">Por pessoa/dia</text>
+  <text x="1028" y="222" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#1A2332">R$ 523,33</text>
+
+  <!-- Barra Uso do Orçamento -->
+  <text x="574" y="272" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A2332">Uso do orçamento</text>
+  <text x="1120" y="272" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#1A2332">87,2%</text>
+  <rect x="574" y="282" width="546" height="12" rx="6" fill="#F1F5F9"/>
+  <rect x="574" y="282" width="476" height="12" rx="6" fill="url(#barUse)"/>
+
+  <!-- Gasto por Categoria -->
+  <text x="574" y="334" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#1A2332">Gasto por categoria</text>
+
+  <text x="574" y="366" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#1A2332">Hospedagem</text>
+  <text x="1120" y="366" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#4B5563">R$ 1.440,00 (46%)</text>
+  <rect x="574" y="374" width="546" height="12" rx="6" fill="#F1F5F9"/>
+  <rect x="574" y="374" width="546" height="12" rx="6" fill="#1A2332"/>
+
+  <text x="574" y="420" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#1A2332">Refeições</text>
+  <text x="1120" y="420" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#4B5563">R$ 1.125,00 (36%)</text>
+  <rect x="574" y="428" width="546" height="12" rx="6" fill="#F1F5F9"/>
+  <rect x="574" y="428" width="426" height="12" rx="6" fill="#C2410C"/>
+
+  <text x="574" y="474" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#1A2332">Passeios</text>
+  <text x="1120" y="474" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#4B5563">R$ 485,00 (15%)</text>
+  <rect x="574" y="482" width="546" height="12" rx="6" fill="#F1F5F9"/>
+  <rect x="574" y="482" width="184" height="12" rx="6" fill="#F39200"/>
+
+  <text x="574" y="528" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#1A2332">Transporte</text>
+  <text x="1120" y="528" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="500" fill="#4B5563">R$ 90,00 (3%)</text>
+  <rect x="574" y="536" width="546" height="12" rx="6" fill="#F1F5F9"/>
+  <rect x="574" y="536" width="42" height="12" rx="6" fill="#2E7D6B"/>
+
+  <!-- Rodapé interno de destaques de engenharia -->
+  <rect x="574" y="574" width="546" height="52" rx="14" fill="url(#bgHero)"/>
+  <text x="847" y="605" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">FastAPI · Google Gemini · Pydantic v2 · CSP Estrita · Idempotência · 80+ Testes Pytest</text>
+</svg>

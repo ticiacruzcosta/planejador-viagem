@@ -135,5 +135,7 @@ class RespostaRoteiro(BaseModel):
     orcamento: Orcamento
     avisos: list[str]
     corrigido: bool               # True se foi preciso pedir uma correção à IA
+    tentativas: int = 1           # 1 (de primeira) ou 2 (com autocorreção)
+    tempo_s: float = 0.0          # tempo total gasto gerando e validando, em segundos
     checklist_bagagem: list[str] = Field(default_factory=list)
 
