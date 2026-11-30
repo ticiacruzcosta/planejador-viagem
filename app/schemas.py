@@ -94,7 +94,7 @@ class Dia(BaseModel):
     numero: int = Field(description="Número do dia, começando em 1")
     titulo: str = Field(description="Tema ou região do dia")
     hospedagem_brl: float = Field(description="Custo estimado TOTAL da hospedagem do grupo nesta noite, em reais")
-    atividades: list[Atividade]
+    atividades: list[Atividade] = Field(min_length=1)
     dica_do_dia: str
 
     @field_validator("hospedagem_brl", mode="before")
@@ -106,7 +106,7 @@ class Dia(BaseModel):
 class RoteiroIA(BaseModel):
     destino: str
     resumo: str = Field(description="Resumo do roteiro em até 3 frases")
-    dias: list[Dia]
+    dias: list[Dia] = Field(min_length=1)
     dicas_gerais: list[str]
 
 

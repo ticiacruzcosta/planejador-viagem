@@ -95,6 +95,28 @@ def test_corpo_grande_demais_devolve_413():
     assert resposta.status_code == 413
 
 
+def test_idempotency_key_evita_cobrar_duas_vezes_o_mesmo_pedido():
+    falso = ClienteFalso(roteiro_json(dias=2))
+    http = criar_cliente_http(falso, rate_limit_max=1)
+    cabecalhos = {"Idempotency-Key": "idem-teste-duplo-clique-01"}
+
+    r1 = http.post("/api/roteiro", json=pedido_valido(), headers=cabecalhos)
+    r2 = http.post("/api/roteiro", json=pedido_valido(), headers=cabecalhos)
+
+    assert r1.status_code == 200
+    assert r2.status_code == 200
+    assert r1.json() == r2.json()
+    assert len(falso.chamadas) == 1  # segunda chamada reaproveitou o cache sem chamar a IA
+
+
+def test_campo_desconhecido_no_422_nao_ecoa_chave_interna():
+    http = criar_cliente_http(ClienteFalso())
+    resposta = http.post("/api/roteiro", json=pedido_valido(chave_secreta_invasor=123))
+    assert resposta.status_code == 422
+    assert "chave_secreta_invasor" not in resposta.text
+    assert resposta.json()["erros"] == [{"campo": "formulario", "mensagem": "campo não permitido"}]
+
+
 # ---- Limitador isolado, com relógio falso (sem esperar 10 minutos de verdade) ----
 class Relogio:
     def __init__(self):
