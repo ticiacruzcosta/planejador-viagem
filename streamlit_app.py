@@ -1,16 +1,18 @@
 """Interface em Streamlit para o Planejador de Viagem com IA.
 
-Por que este arquivo é tão enxuto?
-Porque toda a engenharia (validação Pydantic, prompt seguro com <pedido>,
-chamada ao Gemini com response_schema, soma determinística do orçamento,
-verificação de dias/ritmo/110%, autocorreção única e checklist de bagagem)
-está desacoplada na pasta `app/` e é reaproveitada aqui sem duplicar código.
+Design e Layout:
+- Estrutura Hero Split-Screen + Trusted By (inspirada no Wireframe Desktop/Mobile).
+- Design System "Mindora" (Botões em pílula Dark Slate #1A2332 / Sage Green #5E8B7E /
+  Dusty Pink #E8AEB7, Badges pastéis New/Popular/Premium, Cards arredondados 24px com
+  sombra suave, Progress Card no painel de orçamento e Mood Cards para o ritmo).
+- Todo o núcleo de engenharia (`app/`) é reaproveitado sem duplicar regras.
 """
 
 from __future__ import annotations
 
 import asyncio
 import os
+from pathlib import Path
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -26,10 +28,89 @@ from app.verificacao import formatar_brl
 
 load_dotenv()
 
+PASTA_STATIC = Path(__file__).resolve().parent / "static"
+
 st.set_page_config(
     page_title="Voyage IA — Planejador de Viagem",
     page_icon="✈️",
     layout="wide",
+)
+
+# Estilo CSS do Design System Mindora + Hero Split-Screen
+st.markdown(
+    """
+    <style>
+      .block-container { padding-top: 1.8rem; padding-bottom: 4rem; max-width: 1180px; }
+      .mindora-hero {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 28px;
+        padding: 2.2rem 2.4rem;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+        margin-bottom: 1.5rem;
+      }
+      .mindora-badges { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.65rem; }
+      .m-badge {
+        display: inline-block;
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 0.24rem 0.78rem;
+        border-radius: 999px;
+      }
+      .m-badge-new { background: rgba(232, 174, 183, 0.35); color: #9F1239; }
+      .m-badge-pop { background: rgba(167, 199, 231, 0.38); color: #1E3A8A; }
+      .m-badge-pre { background: rgba(243, 146, 0, 0.18); color: #B45309; }
+      .m-badge-sage { background: rgba(94, 139, 126, 0.2); color: #2E7D6B; }
+      .mindora-title {
+        font-size: clamp(2rem, 3.8vw, 2.9rem);
+        font-weight: 700;
+        color: #1A2332;
+        line-height: 1.15;
+        margin: 0.3rem 0 0.75rem;
+      }
+      .mindora-title em {
+        font-family: Georgia, "Times New Roman", serif;
+        font-style: italic;
+        color: #C2410C;
+      }
+      .mindora-sub {
+        color: #5A6675;
+        font-size: 1.02rem;
+        line-height: 1.55;
+        margin-bottom: 1.25rem;
+      }
+      .trusted-box {
+        border-top: 1px solid #E2E8F0;
+        padding-top: 1rem;
+        margin-top: 1.1rem;
+      }
+      .trusted-caption { font-size: 0.76rem; color: #5A6675; margin-bottom: 0.45rem; display: block; }
+      .trusted-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .trusted-pill {
+        background: #F4F6F9;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 0.25rem 0.7rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #2F3E46;
+      }
+      .mindora-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 22px;
+        padding: 1.35rem 1.5rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1rem;
+      }
+      div.stButton > button, div.stFormSubmitButton > button, div.stDownloadButton > button {
+        border-radius: 999px !important;
+        font-weight: 600 !important;
+        padding: 0.55rem 1.25rem !important;
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
 ROTULOS_PERIODO = {"manha": "🌅 Manhã", "tarde": "☀️ Tarde", "noite": "🌙 Noite"}
@@ -121,15 +202,6 @@ def _gerar_markdown(pedido: PedidoRoteiro, dados: RespostaRoteiro) -> str:
     return "\n".join(linhas)
 
 
-# ---------------------------------------------------------------------------
-# Cabeçalho e preenchimento rápido ("Destinos Populares")
-# ---------------------------------------------------------------------------
-st.title("✈️ Voyage IA — Planejador de Viagem com IA")
-st.caption(
-    "A IA sugere o roteiro dia a dia em JSON estruturado (Pydantic v2) e o código Python "
-    "soma o orçamento, audita o limite de 110%, confere o ritmo e gera o checklist de bagagem."
-)
-
 if "preset" not in st.session_state:
     st.session_state.preset = {
         "destino": "Lisboa, Portugal",
@@ -142,20 +214,67 @@ if "preset" not in st.session_state:
         "observacoes": "Queremos andar no Elétrico 28 e provar pastéis de nata.",
     }
 
-st.subheader("🌍 Destinos Populares (Preenchimento em 1 clique)")
+# ---------------------------------------------------------------------------
+# HERO SPLIT-SCREEN (Wireframe 1 + Mindora Design System)
+# ---------------------------------------------------------------------------
+hero_esq, hero_dir = st.columns([1.15, 0.85], gap="large")
+with hero_esq:
+    st.markdown(
+        """
+        <div class="mindora-hero">
+          <div class="mindora-badges">
+            <span class="m-badge m-badge-new">IA Aplicada · Portfólio</span>
+            <span class="m-badge m-badge-pop">Saída Estruturada JSON</span>
+            <span class="m-badge m-badge-sage">Orçamento Auditado</span>
+          </div>
+          <h1 class="mindora-title">Viaje mais, planeje com <em>precisão</em></h1>
+          <p class="mindora-sub">
+            Informe destino, dias, grupo e orçamento. O <strong>Google Gemini</strong> sugere o roteiro dia a dia e o nosso servidor Python soma os custos, confere o limite de 110% e valida o ritmo sem confiar na matemática da IA.
+          </p>
+          <div class="trusted-box">
+            <span class="trusted-caption">Construído com arquitetura auditada:</span>
+            <div class="trusted-pills">
+              <span class="trusted-pill">Python + FastAPI</span>
+              <span class="trusted-pill">Google Gemini SDK</span>
+              <span class="trusted-pill">Pydantic v2</span>
+              <span class="trusted-pill">Pytest (77 testes)</span>
+            </div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with hero_dir:
+    svg_hero = PASTA_STATIC / "hero-viagem.svg"
+    if svg_hero.exists():
+        st.image(str(svg_hero), use_container_width=True)
+
+# ---------------------------------------------------------------------------
+# Destinos Populares (Cards com imagem e botão de 1 clique)
+# ---------------------------------------------------------------------------
+st.markdown("### 🌍 Destinos Populares (Teste em 1 clique)")
 col_p1, col_p2, col_p3 = st.columns(3)
 with col_p1:
-    if st.button("📍 Lisboa, Portugal (3 dias · R$ 3.600)", use_container_width=True):
+    img_lisboa = PASTA_STATIC / "destino-lisboa.svg"
+    if img_lisboa.exists():
+        st.image(str(img_lisboa), use_container_width=True)
+    if st.button("▶ Lisboa, Portugal (3 dias · R$ 3.600)", use_container_width=True):
         p, r = obter_exemplo("lisboa")
         st.session_state.preset = p.model_dump()
         st.session_state.resultado = (p, r)
 with col_p2:
-    if st.button("📍 Chapada Diamantina, BA (3 dias · R$ 2.800)", use_container_width=True):
+    img_chapada = PASTA_STATIC / "destino-chapada.svg"
+    if img_chapada.exists():
+        st.image(str(img_chapada), use_container_width=True)
+    if st.button("▶ Chapada Diamantina (3 dias · R$ 2.800)", use_container_width=True):
         p, r = obter_exemplo("chapada")
         st.session_state.preset = p.model_dump()
         st.session_state.resultado = (p, r)
 with col_p3:
-    if st.button("📍 Gramado e Canela, RS (3 dias · R$ 3.000)", use_container_width=True):
+    img_gramado = PASTA_STATIC / "destino-gramado.svg"
+    if img_gramado.exists():
+        st.image(str(img_gramado), use_container_width=True)
+    if st.button("▶ Gramado & Serra (3 dias · R$ 3.000)", use_container_width=True):
         p, r = obter_exemplo("gramado")
         st.session_state.preset = p.model_dump()
         st.session_state.resultado = (p, r)
@@ -163,26 +282,28 @@ with col_p3:
 # ---------------------------------------------------------------------------
 # Formulário principal
 # ---------------------------------------------------------------------------
+st.markdown("### 🧭 Configure sua próxima viagem")
 preset = st.session_state.preset
 with st.form("form_roteiro"):
     c1, c2, c3, c4, c5 = st.columns([2.2, 1, 1, 1.4, 1.6])
-    destino = c1.text_input("Destino", value=preset["destino"], max_chars=80)
-    dias = int(c2.number_input("Dias (1–14)", min_value=1, max_value=14, value=int(preset["dias"]), step=1))
-    viajantes = int(c3.number_input("Viajantes (1–10)", min_value=1, max_value=10, value=int(preset["viajantes"]), step=1))
+    destino = c1.text_input("📍 Destino", value=preset["destino"], max_chars=80)
+    dias = int(c2.number_input("📅 Dias (1–14)", min_value=1, max_value=14, value=int(preset["dias"]), step=1))
+    viajantes = int(c3.number_input("👥 Viajantes (1–10)", min_value=1, max_value=10, value=int(preset["viajantes"]), step=1))
     orcamento_brl = float(
-        c4.number_input("Orçamento total (R$)", min_value=100.0, max_value=1_000_000.0, value=float(preset["orcamento_brl"]), step=100.0)
+        c4.number_input("💳 Orçamento total (R$)", min_value=100.0, max_value=1_000_000.0, value=float(preset["orcamento_brl"]), step=100.0)
     )
-    epoca = c5.text_input("Época da viagem", value=preset["epoca"], max_chars=40)
+    epoca = c5.text_input("☀️ Época da viagem", value=preset["epoca"], max_chars=40)
 
-    c6, c7 = st.columns([2, 1])
-    interesses = c6.multiselect("Interesses (escolha pelo menos 1)", INTERESSES_OPCOES, default=preset["interesses"])
+    c6, c7 = st.columns([1.8, 1.2])
+    interesses = c6.multiselect("✨ Interesses (escolha pelo menos 1)", INTERESSES_OPCOES, default=preset["interesses"])
     ritmo = c7.radio(
-        "Ritmo do dia",
+        "🌿 Qual o ritmo da sua viagem?",
         options=["tranquilo", "moderado", "intenso"],
+        format_func=lambda x: {"tranquilo": "🌿 Tranquilo (2–3/dia)", "moderado": "🧭 Moderado (3–4/dia)", "intenso": "⚡ Intenso (5–6/dia)"}[x],
         index=["tranquilo", "moderado", "intenso"].index(preset["ritmo"]),
         horizontal=True,
     )
-    observacoes = st.text_area("Observações (opcional, máx. 300 caracteres)", value=preset["observacoes"], max_chars=300)
+    observacoes = st.text_area("📝 Observações (opcional, máx. 300 caracteres)", value=preset["observacoes"], max_chars=300)
 
     media_diaria = orcamento_brl / (dias * viajantes)
     st.caption(
@@ -190,9 +311,9 @@ with st.form("form_roteiro"):
         "Cobre hospedagem, alimentação, passeios e transporte local (não inclui passagens de ida e volta)."
     )
 
-    b1, b2 = st.columns([2, 1])
+    b1, b2 = st.columns([1.8, 1.2])
     enviar_ia = b1.form_submit_button("🚀 Gerar Roteiro com IA (Gemini)", type="primary", use_container_width=True)
-    ver_exemplo = b2.form_submit_button("✨ Ver Roteiro de Exemplo (Sem gastar API)", use_container_width=True)
+    ver_exemplo = b2.form_submit_button("✨ Carregar Roteiro de Exemplo (Sem gastar API)", use_container_width=True)
 
 if ver_exemplo:
     p, r = obter_exemplo(destino)
@@ -263,7 +384,7 @@ if "resultado" in st.session_state:
         for aviso in dados_atuais.avisos:
             st.warning(f"⚠️ Verificação do servidor: {aviso}")
 
-    # Painel de orçamento
+    # Painel de orçamento (Progress Card style)
     st.subheader("💰 Painel de Orçamento (Calculado pelo Servidor)")
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Total estimado", formatar_brl(orc.total_brl), f"{orc.percentual_usado:.1f}% do orçamento")
@@ -313,5 +434,28 @@ if "resultado" in st.session_state:
             for dica in roteiro.dicas_gerais:
                 st.markdown(f"- {dica}")
 
+# ---------------------------------------------------------------------------
+# Seção de Arquitetura (Accordion / Expanders)
+# ---------------------------------------------------------------------------
 st.divider()
+st.subheader("🛠️ Como o Planejador Funciona por Dentro")
+with st.expander("Por que a IA não faz as contas do orçamento?", expanded=True):
+    st.write(
+        "Modelos de linguagem (LLMs) preveem palavras e frequentemente erram somas aritméticas. "
+        "Aqui o Google Gemini apenas estima o custo individual de cada atividade em JSON estruturado "
+        "(**Pydantic v2**), e o módulo Python `app/orcamento.py` soma tudo no servidor com precisão determinística."
+    )
+with st.expander("Como funciona a verificação e autocorreção sem loop infinito?"):
+    st.write(
+        "Quando o JSON chega da IA, `app/verificacao.py` confere três regras em código: se o número de dias "
+        "está exato, se o total não passou de **110% do orçamento** e se a quantidade de atividades respeita "
+        "o ritmo escolhido. Se falhar, um único bloco `if` (nunca um laço `while`) reenvia o prompt **uma vez** apontando o erro exato."
+    )
+with st.expander("Como o site se protege contra Prompt Injection, XSS e abuso de cota?"):
+    st.write(
+        "Os textos livres têm caracteres `< >` removidos e são isolados dentro de tags `<pedido>...</pedido>` "
+        "tratadas como dados; o frontend FastAPI usa `document.createElement` e `textContent` (zero `innerHTML`) "
+        "sob uma **Content-Security-Policy** restritiva; e o backend aplica rate limit por IP + limite diário global."
+    )
+
 st.caption("⚠️ Aviso fixo: Os preços são **estimativas** geradas por IA e podem variar. Confira valores reais antes de reservar.")

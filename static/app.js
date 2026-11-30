@@ -116,7 +116,7 @@ function atualizarChecksDosCampos() {
   for (const id of ["destino", "dias", "viajantes", "orcamento_brl", "epoca"]) {
     const input = document.getElementById(id);
     if (!input) continue;
-    const grupo = input.closest(".campo-underline");
+    const grupo = input.closest(".campo-mindora, .campo-underline");
     const bolinha = grupo ? grupo.querySelector(".status-bolinha") : null;
     const valido = campoEstaValido(input);
     if (grupo) {
@@ -232,6 +232,10 @@ async function carregarRoteiroDeExemplo(destinoPreferido = "") {
 if (botaoExemplo) {
   botaoExemplo.addEventListener("click", () => carregarRoteiroDeExemplo());
 }
+const botaoHeroDemo = document.getElementById("botao-hero-demo");
+if (botaoHeroDemo) {
+  botaoHeroDemo.addEventListener("click", () => carregarRoteiroDeExemplo("lisboa"));
+}
 
 /* ------------------------------------------------------------------ */
 /* Preenchimento rápido ao clicar em "Destinos Populares"               */
@@ -309,7 +313,7 @@ function marcarCampo(nome) {
   const alvo = document.getElementById(nome);
   if (alvo) {
     alvo.setAttribute("aria-invalid", "true");
-    const grupo = alvo.closest(".campo-underline");
+    const grupo = alvo.closest(".campo-mindora, .campo-underline");
     if (grupo) {
       grupo.removeAttribute("data-valido");
       const bolinha = grupo.querySelector(".status-bolinha");
