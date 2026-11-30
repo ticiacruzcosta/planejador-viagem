@@ -31,8 +31,8 @@
       <ul class="nav-links">
         <li><a class="nav-ativo" href="#planejador">Planejar</a></li>
         <li><a href="#destinos-populares">Destinos</a></li>
-        <li><a href="#faq-arquitetura">Arquitetura</a></li>
         <li><a href="#resultado">Roteiro</a></li>
+        <li><a href="#duvidas">Dúvidas</a></li>
       </ul>
 
       <div class="nav-acoes">
@@ -58,10 +58,10 @@
 
     <div class="hero-split">
       <div class="hero-copy">
-        <span class="badge-tag badge-new">IA Aplicada · Portfólio</span>
-        <h1 class="titulo-display">Viaje mais, planeje com <em>precisão</em></h1>
+        <span class="badge-tag badge-new">Roteiros Sob Medida</span>
+        <h1 class="titulo-display">Viaje mais, planeje com <em>tranquilidade</em></h1>
         <p class="hero-subtitulo">
-          Informe destino, duração, grupo e orçamento. O Google Gemini monta o roteiro dia a dia e o nosso servidor Python audita cada centavo sem erros de matemática.
+          Informe destino, duração, grupo e orçamento. Receba em segundos um roteiro completo para manhã, tarde e noite com estimativa de gastos organizada por categoria.
         </p>
 
         <div class="hero-acoes">
@@ -71,21 +71,21 @@
           <a class="btn btn-secundario" href="#destinos-populares">
             <span>Explorar destinos</span>
           </a>
-          <a class="btn-terciario" href="#faq-arquitetura">
-            <span>Como funciona</span>
+          <a class="btn-terciario" href="#duvidas">
+            <span>Tirar dúvidas</span>
             <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </a>
         </div>
 
-        <div class="trusted-bar" aria-label="Tecnologias utilizadas">
-          <span class="trusted-label">Construído com arquitetura auditada:</span>
+        <div class="trusted-bar" aria-label="Recursos incluídos no seu roteiro">
+          <span class="trusted-label">Tudo pronto em um só lugar:</span>
           <div class="trusted-logos">
-            <span class="trusted-item">FastAPI</span>
-            <span class="trusted-item">Google Gemini</span>
-            <span class="trusted-item">Pydantic v2</span>
-            <span class="trusted-item">Pytest</span>
+            <span class="trusted-item">Manhã, tarde e noite</span>
+            <span class="trusted-item">Gastos por categoria</span>
+            <span class="trusted-item">Lista de bagagem</span>
+            <span class="trusted-item">PDF e Google Maps</span>
           </div>
         </div>
       </div>
@@ -94,15 +94,15 @@
         <div class="media-card">
           <img src="/hero-viagem.svg" alt="Vista costeira ao pôr do sol com arquitetura mediterrânea" class="media-card-img">
           <div class="media-topo">
-            <span class="badge-tag badge-popular">Popular</span>
-            <span class="badge-tag badge-premium">Orçamento Auditado</span>
+            <span class="badge-tag badge-popular">Destinos Nacionais e Internacionais</span>
+            <span class="badge-tag badge-premium">Orçamento Claro</span>
           </div>
           <div class="media-glass">
             <div class="media-glass-info">
               <strong>Roteiros dia a dia sob medida</strong>
-              <span>Manhã, tarde e noite agrupados por região + checklist de bagagem</span>
+              <span>Passeios agrupados por região, dicas locais e controle de gastos</span>
             </div>
-            <button type="button" id="botao-hero-demo" class="media-play" aria-label="Carregar roteiro de demonstração" title="Ver roteiro de demonstração">
+            <button type="button" id="botao-hero-demo" class="media-play" aria-label="Ver um roteiro de exemplo" title="Ver roteiro de exemplo">
               <svg class="icone-20" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/>
               </svg>
@@ -126,7 +126,7 @@
             <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
             </svg>
-            <span>Carregar roteiro de exemplo</span>
+            <span>Ver roteiro de exemplo</span>
           </button>
         </div>
 
@@ -306,8 +306,8 @@
       </div>
     </section>
 
-    <!-- ==================== FAIXA DE 4 PILARES ==================== -->
-    <section id="como-funciona" class="pilares" aria-label="Diferenciais da arquitetura">
+    <!-- ==================== FAIXA DE 4 BENEFÍCIOS ==================== -->
+    <section id="como-funciona" class="pilares" aria-label="Vantagens para sua viagem">
       <div class="pilar">
         <span class="icone-badge-40 icone-primario" aria-hidden="true">
           <svg class="icone-20" viewBox="0 0 24 24">
@@ -315,19 +315,19 @@
             <path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
           </svg>
         </span>
-        <strong>Matemática no Servidor</strong>
-        <span>A IA estima itens; o Python soma tudo</span>
+        <strong>Orçamento Sob Controle</strong>
+        <span>Total do grupo, diária por pessoa e divisão por categoria</span>
       </div>
 
       <div class="pilar">
         <span class="icone-badge-40 icone-primario" aria-hidden="true">
           <svg class="icone-20" viewBox="0 0 24 24">
-            <path d="M12 2L4 5.5v6c0 5.3 3.4 9.9 8 11.5 4.6-1.6 8-6.2 8-11.5v-6L12 2z" fill="none" stroke="currentColor" stroke-width="1.7"/>
-            <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
-        <strong>Auditoria e Autocorreção</strong>
-        <span>Reenvia 1× se errar dias, ritmo ou +110%</span>
+        <strong>No Seu Ritmo</strong>
+        <span>Programação adaptada para viagens tranquilas ou intensas</span>
       </div>
 
       <div class="pilar">
@@ -337,7 +337,7 @@
           </svg>
         </span>
         <strong>Agrupado por Região</strong>
-        <span>Manhã, tarde e noite otimizados</span>
+        <span>Atrações próximas no mesmo dia para render melhor</span>
       </div>
 
       <div class="pilar">
@@ -346,8 +346,8 @@
             <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
-        <strong>Exportação em Markdown</strong>
-        <span>Copie, imprima PDF ou baixe .md</span>
+        <strong>Pronto para Levar</strong>
+        <span>Compartilhe com o grupo, salve em PDF ou abra no mapa</span>
       </div>
     </section>
 
@@ -432,55 +432,55 @@
         <div class="banner-chamada-texto">
           <span class="badge-tag badge-banner">Seu Roteiro Sob Medida</span>
           <h3 class="titulo-banner">Pronto para Decolar?</h3>
-          <p>Preencha os campos acima ou toque em <strong>“Carregar roteiro de exemplo”</strong> para ver a programação dia a dia, o gráfico de gastos por categoria e o checklist de bagagem.</p>
+          <p>Preencha os campos acima ou toque em <strong>“Ver roteiro de exemplo”</strong> para explorar a programação dia a dia, os gastos por categoria e a lista de bagagem.</p>
         </div>
       </div>
     </section>
 
-    <!-- ==================== ACCORDION DE ARQUITETURA ==================== -->
-    <section id="faq-arquitetura" class="secao-faq cartao" aria-labelledby="titulo-faq">
+    <!-- ==================== DÚVIDAS FREQUENTES DO VIAJANTE ==================== -->
+    <section id="duvidas" class="secao-faq cartao" aria-labelledby="titulo-faq">
       <div class="faq-cabecalho">
         <div>
-          <span class="badge-tag badge-premium">Design System e Engenharia</span>
-          <h2 id="titulo-faq" class="titulo-secao">Como o Planejador Funciona por Dentro</h2>
+          <span class="badge-tag badge-premium">Tire suas Dúvidas</span>
+          <h2 id="titulo-faq" class="titulo-secao">Perguntas Frequentes</h2>
         </div>
-        <p class="dica">Toque nos itens para expandir os detalhes técnicos do projeto.</p>
+        <p class="dica">Toque em uma pergunta para ver os detalhes.</p>
       </div>
 
       <div class="acordeao-lista">
         <div class="acordeao-item" data-aberto="true">
           <button type="button" class="acordeao-gatilho" aria-expanded="true">
-            <span>Por que a IA não faz as contas do orçamento?</span>
+            <span>O orçamento informado inclui as passagens de ida e volta?</span>
             <span class="acordeao-icone" aria-hidden="true">
               <svg class="icone-16" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             </span>
           </button>
           <div class="acordeao-corpo">
-            <p>Modelos de linguagem (LLMs) preveem palavras e frequentemente erram somas aritméticas. Aqui o Google Gemini apenas estima o custo individual de cada atividade em JSON estruturado (<strong>Pydantic v2</strong>), e o módulo Python <code>app/orcamento.py</code> soma tudo no servidor com precisão determinística.</p>
+            <p>Não. O valor do orçamento considera suas despesas no destino: <strong>hospedagem, refeições, passeios e transporte local</strong> (como metrô, ônibus ou aplicativos). Passagens aéreas ou rodoviárias até a cidade devem ser calculadas à parte.</p>
           </div>
         </div>
 
         <div class="acordeao-item" data-aberto="false">
           <button type="button" class="acordeao-gatilho" aria-expanded="false">
-            <span>Como funciona a verificação e autocorreção sem loop infinito?</span>
+            <span>Os custos mostrados são por pessoa ou para o grupo inteiro?</span>
             <span class="acordeao-icone" aria-hidden="true">
               <svg class="icone-16" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             </span>
           </button>
           <div class="acordeao-corpo" hidden>
-            <p>Quando o JSON chega da IA, <code>app/verificacao.py</code> confere três regras em código: se o número de dias está exato, se o total não passou de <strong>110% do orçamento</strong> e se a quantidade de atividades respeita o ritmo escolhido. Se falhar, um único bloco <code>if</code> (nunca um laço <code>while</code>) reenvia o prompt <strong>uma vez</strong> apontando o erro exato.</p>
+            <p>Todos os valores de hospedagem e atividades já mostram o <strong>total estimado para o grupo inteiro</strong> que você informou. No painel de orçamento você também vê quanto isso representa por pessoa a cada dia, e pode desmarcar passeios para simular economia na hora.</p>
           </div>
         </div>
 
         <div class="acordeao-item" data-aberto="false">
           <button type="button" class="acordeao-gatilho" aria-expanded="false">
-            <span>Como o site se protege contra Prompt Injection, XSS e abuso de cota?</span>
+            <span>Como faço para salvar ou levar o roteiro na viagem?</span>
             <span class="acordeao-icone" aria-hidden="true">
               <svg class="icone-16" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             </span>
           </button>
           <div class="acordeao-corpo" hidden>
-            <p>Os textos livres têm caracteres <code>&lt; &gt;</code> removidos e são isolados dentro de tags <code>&lt;pedido&gt;...&lt;/pedido&gt;</code> tratadas como dados; o frontend cria elementos via <code>document.createElement</code> e <code>textContent</code> (zero <code>innerHTML</code>) sob uma <strong>Content-Security-Policy</strong> restritiva; e o backend aplica idempotência, rate limit por IP e limite diário global.</p>
+            <p>Seu último roteiro fica salvo automaticamente no seu navegador. Além disso, no topo do resultado você pode <strong>compartilhar no celular</strong> com quem vai viajar com você, <strong>imprimir ou salvar em PDF</strong>, copiar o texto ou abrir cada passeio direto no Google Maps.</p>
           </div>
         </div>
       </div>
@@ -497,10 +497,10 @@
         </span>
         <span class="marca-texto">
           <strong class="marca-nome">Voyage</strong>
-          <small class="marca-sub">IA Aplicada · Portfólio</small>
+          <small class="marca-sub">Planejador de Viagens</small>
         </span>
       </div>
-      <p class="rodape-nota">Construído com Python, FastAPI, Pydantic v2 e Google Gemini · Segurança CSP e Rate Limit ativos</p>
+      <p class="rodape-nota">Voyage · Roteiros personalizados dia a dia para sua próxima viagem</p>
     </div>
   </footer>
 

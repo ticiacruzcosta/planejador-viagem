@@ -432,7 +432,7 @@ function renderizarEstadoVazio() {
         el("span", { classe: "badge-tag badge-banner", texto: "Seu Roteiro Sob Medida" }),
         el("h3", { classe: "titulo-banner", texto: "Pronto para Decolar?" }),
         el("p", {
-          texto: "Preencha os campos acima ou toque em “Carregar roteiro de exemplo” para ver a programação dia a dia, o gráfico de gastos por categoria e o checklist de bagagem.",
+          texto: "Preencha os campos acima ou toque em “Ver roteiro de exemplo” para explorar a programação dia a dia, os gastos por categoria e a lista de bagagem.",
         }),
       ]),
     ])
@@ -636,7 +636,7 @@ async function tratarRespostaDeErro(resposta) {
     mostrarErro(base + espera);
   } else if (resposta.status === 503) {
     mostrarErro(
-      "A geração por IA não está ativa neste ambiente agora. Toque em “Carregar roteiro de exemplo” no topo do formulário para testar um roteiro completo."
+      "A geração personalizada está indisponível neste instante. Toque em “Ver roteiro de exemplo” acima para explorar um roteiro completo."
     );
   } else if (resposta.status === 413) {
     mostrarErro("O texto enviado é longo demais. Encurte o campo de observações e tente novamente.");
@@ -757,12 +757,8 @@ function subtotalDoDia(dia) {
 /* ------------------------------------------------------------------ */
 function rotuloTelemetria(dados) {
   const tempo = Number(dados.tempo_s) || 0;
-  const tentativas = Number(dados.tentativas) || 1;
-  if (tempo <= 0) return "Exemplo auditado pelo servidor";
-  const textoTempo = `${tempo.toLocaleString("pt-BR")}s`;
-  return dados.corrigido || tentativas > 1
-    ? `Autocorrigido na ${tentativas}ª tentativa · ${textoTempo}`
-    : `Auditado na 1ª tentativa · ${textoTempo}`;
+  if (tempo <= 0) return "Roteiro de inspiração";
+  return `Pronto em ${tempo.toLocaleString("pt-BR")}s`;
 }
 
 function urlGoogleMaps(nomeAtividade, destino) {
@@ -848,7 +844,7 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
 
   const botaoBaixar = el("button", {
     classe: "btn btn-escuro btn-pequeno",
-    texto: "Baixar Markdown",
+    texto: "Baixar roteiro",
     attrs: { type: "button" },
   });
   botaoBaixar.addEventListener("click", baixarMarkdown);
@@ -978,8 +974,8 @@ function painelOrcamento(orc) {
   });
 
   const notaSimulador = atividadesExcluidas.size > 0
-    ? `Simulação ativa: ${atividadesExcluidas.size} atividade(s) desmarcada(s) do cálculo.`
-    : "Somas feitas pelo servidor. Dica: desmarque atividades nos dias abaixo para simular economia.";
+    ? `Simulação ativa: ${atividadesExcluidas.size} atividade(s) removida(s) do cálculo.`
+    : "Dica: desmarque atividades nos dias abaixo para simular quanto você economiza no orçamento.";
 
   return el("article", { classe: "cartao", attrs: { "aria-labelledby": "titulo-orcamento" } }, [
     el("h3", { texto: "Painel de orçamento", attrs: { id: "titulo-orcamento" } }),
@@ -1100,8 +1096,8 @@ function itemAtividade(atividade, destino, chave, aoMudar) {
 
 function cartaoBagagem(itens) {
   return el("article", { classe: "cartao" }, [
-    el("h3", { texto: "Checklist de bagagem (gerado em Python)" }),
-    el("p", { classe: "dica", texto: "Sugestões determinísticas baseadas nos seus interesses e época da viagem, sem gastar tokens da IA." }),
+    el("h3", { texto: "O que levar na mala" }),
+    el("p", { classe: "dica", texto: "Sugestões práticas para o clima da época escolhida e o estilo da sua viagem." }),
     el(
       "ul",
       { classe: "grid-bagagem" },
