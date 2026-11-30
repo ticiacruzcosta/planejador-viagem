@@ -1,0 +1,24 @@
+# Blueprint do Render: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: planejador-viagem-ia
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # --proxy-headers: lê o IP real do visitante (o Render fica na frente como proxy).
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/saude
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      # Segredo: SEM valor aqui. Preencha no painel do Render (Environment).
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: RATE_LIMIT_MAX
+        value: "5"
+      - key: RATE_LIMIT_WINDOW
+        value: "600"
+      - key: DAILY_LIMIT
+        value: "150"

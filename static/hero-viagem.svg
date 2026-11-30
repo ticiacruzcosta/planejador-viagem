@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D6E3F3"/>
+      <stop offset="38%" stop-color="#F6DEC9"/>
+      <stop offset="72%" stop-color="#F7B27A"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D4A68"/>
+      <stop offset="50%" stop-color="#1E344B"/>
+      <stop offset="100%" stop-color="#1A2332"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.62" cy="0.44" r="0.38">
+      <stop offset="0%" stop-color="#FFF5D6" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#FDBA74" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F39200" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cliff" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A342E"/>
+      <stop offset="100%" stop-color="#1A2332"/>
+    </linearGradient>
+    <linearGradient id="dome" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="wallLight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFF8F0"/>
+      <stop offset="100%" stop-color="#E2D5C8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Céu e brilho do pôr-do-sol -->
+  <rect width="1440" height="620" fill="url(#sky)"/>
+  <rect width="1440" height="620" fill="url(#sunGlow)"/>
+  <circle cx="885" cy="255" r="58" fill="#FFF7ED" opacity="0.75"/>
+
+  <!-- Nuvens suaves ao fundo -->
+  <g fill="#FFF7ED" opacity="0.45">
+    <ellipse cx="760" cy="150" rx="130" ry="22"/>
+    <ellipse cx="1050" cy="120" rx="160" ry="26"/>
+    <ellipse cx="1220" cy="175" rx="110" ry="18"/>
+  </g>
+
+  <!-- Ilhas distantes no horizonte -->
+  <path d="M520 355 Q620 310 730 355 Z" fill="#8C6D62" opacity="0.45"/>
+  <path d="M680 355 Q790 295 920 355 Z" fill="#6E524B" opacity="0.55"/>
+
+  <!-- Mar Egeu / Costa -->
+  <path d="M0 355 L1440 355 L1440 620 L0 620 Z" fill="url(#sea)"/>
+
+  <!-- Reflexos dourados no mar -->
+  <g fill="#FDBA74" opacity="0.35">
+    <rect x="780" y="368" width="180" height="3" rx="1.5"/>
+    <rect x="810" y="380" width="130" height="3" rx="1.5"/>
+    <rect x="795" y="394" width="155" height="2.5" rx="1.2"/>
+    <rect x="830" y="408" width="95" height="2.5" rx="1.2"/>
+    <rect x="845" y="422" width="70" height="2" rx="1"/>
+  </g>
+
+  <!-- Penhasco costeira à direita (estilo Santorini) -->
+  <path d="M690 620 L740 430 Q840 365 980 330 L1440 240 L1440 620 Z" fill="url(#cliff)"/>
+  <path d="M760 620 L835 450 Q960 395 1120 355 L1440 300 L1440 620 Z" fill="#2B2122" opacity="0.7"/>
+
+  <!-- Arquitetura branca mediterrânea com cúpulas azuis (direita) -->
+  <g>
+    <!-- Torre alta ao fundo -->
+    <rect x="1295" y="135" width="95" height="145" rx="4" fill="url(#wallLight)"/>
+    <rect x="1310" y="105" width="65" height="35" rx="3" fill="#FFF8F0"/>
+    <path d="M1310 108 Q1342 74 1375 108 Z" fill="url(#dome)"/>
+    <rect x="1335" y="155" width="16" height="28" rx="8" fill="#1A2332"/>
+    <rect x="1362" y="155" width="16" height="28" rx="8" fill="#1A2332"/>
+
+    <!-- Edifício central com cúpula azul -->
+    <rect x="1135" y="210" width="155" height="125" rx="6" fill="url(#wallLight)"/>
+    <path d="M1160 212 Q1212 142 1265 212 Z" fill="url(#dome)"/>
+    <circle cx="1212" cy="160" r="4" fill="#FFF8F0"/>
+    <rect x="1165" y="245" width="22" height="36" rx="11" fill="#1E3A8A"/>
+    <rect x="1202" y="245" width="22" height="36" rx="11" fill="#1E3A8A"/>
+    <rect x="1239" y="245" width="22" height="36" rx="11" fill="#1E3A8A"/>
+
+    <!-- Casa em camadas à frente -->
+    <rect x="1015" y="275" width="135" height="100" rx="6" fill="#FFF8F0"/>
+    <rect x="1030" y="250" width="105" height="30" rx="4" fill="#F5EBE1"/>
+    <path d="M1042 252 Q1082 200 1122 252 Z" fill="url(#dome)"/>
+    <rect x="1048" y="300" width="20" height="34" rx="10" fill="#1A2332"/>
+    <rect x="1084" y="300" width="20" height="34" rx="10" fill="#F39200" opacity="0.85"/>
+
+    <!-- Capela menor próxima à borda -->
+    <rect x="1230" y="295" width="170" height="115" rx="6" fill="#F4E7DA"/>
+    <path d="M1265 297 Q1315 232 1365 297 Z" fill="url(#dome)"/>
+    <rect x="1285" y="330" width="24" height="40" rx="12" fill="#1A2332"/>
+    <rect x="1325" y="330" width="24" height="40" rx="12" fill="#1A2332"/>
+
+    <!-- Mureta/terraço panorâmico em primeiro plano -->
+    <path d="M620 515 Q920 468 1440 435 L1440 620 L600 620 Z" fill="#F5EBE0"/>
+    <path d="M620 535 Q920 488 1440 455 L1440 620 L600 620 Z" fill="#E6D7C8"/>
+  </g>
+
+  <!-- Silhueta estilizada de viajante com chapéu observando a vista -->
+  <g transform="translate(885, 225)">
+    <!-- Sombra suave no terraço -->
+    <ellipse cx="105" cy="275" rx="95" ry="18" fill="#C9B5A3" opacity="0.7"/>
+    <!-- Vestido claro esvoaçante no terraço -->
+    <path d="M35 268 Q55 185 88 148 L132 148 Q165 205 178 268 Q110 285 35 268 Z" fill="#FAF0E6"/>
+    <path d="M55 268 Q82 205 98 160 L122 160 Q140 215 152 268 Z" fill="#EFE0D1"/>
+    <!-- Mochila caramelo de couro -->
+    <rect x="82" y="138" width="58" height="72" rx="22" fill="#B45309"/>
+    <rect x="88" y="162" width="46" height="38" rx="12" fill="#92400E"/>
+    <rect x="105" y="172" width="12" height="10" rx="3" fill="#FDE68A"/>
+    <!-- Cabelo e chapéu de sol -->
+    <path d="M78 90 Q68 135 76 168 Q98 150 112 158 Q128 148 136 165 Q144 128 130 90 Z" fill="#451A03"/>
+    <!-- Aba do chapéu -->
+    <ellipse cx="106" cy="78" rx="64" ry="26" transform="rotate(-10 106 78)" fill="#E7C89E"/>
+    <ellipse cx="106" cy="74" rx="33" ry="16" transform="rotate(-10 106 74)" fill="#D6B180"/>
+    <path d="M74 79 Q106 90 137 72" stroke="#1A2332" stroke-width="7" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- Pássaros sutis no horizonte -->
+  <g stroke="#1A2332" stroke-width="2" fill="none" opacity="0.45" stroke-linecap="round">
+    <path d="M580 190 Q588 182 596 190 Q604 182 612 190"/>
+    <path d="M625 174 Q631 168 637 174 Q643 168 649 174"/>
+  </g>
+</svg>

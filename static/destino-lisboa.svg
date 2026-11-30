@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B6E9B"/>
+      <stop offset="55%" stop-color="#E8A57B"/>
+      <stop offset="100%" stop-color="#1A2332"/>
+    </linearGradient>
+    <linearGradient id="fade1" x1="0" y1="0.45" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A2332" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="520" fill="url(#g1)"/>
+  <circle cx="290" cy="140" r="46" fill="#FDE68A" opacity="0.7"/>
+  <!-- Rio Tejo e Ponte 25 de Abril / Torre de Belém estilizada -->
+  <path d="M0 320 L400 320 L400 520 L0 520 Z" fill="#1E3A5F"/>
+  <!-- Pilares e cabos da ponte ao fundo -->
+  <path d="M55 320 L70 180 L85 320 Z" fill="#7C2D12" opacity="0.75"/>
+  <path d="M295 320 L310 195 L325 320 Z" fill="#7C2D12" opacity="0.75"/>
+  <path d="M0 250 Q70 295 70 185 Q190 300 310 200 Q355 265 400 255" stroke="#9A3412" stroke-width="3" fill="none"/>
+  <rect x="0" y="272" width="400" height="5" fill="#9A3412" opacity="0.85"/>
+  <!-- Silhueta de casario histórico e bondinho amarelo -->
+  <path d="M0 355 L95 335 L180 350 L270 330 L400 355 L400 520 L0 520 Z" fill="#1A2332"/>
+  <rect x="145" y="255" width="75" height="90" rx="4" fill="#F5EBE0"/>
+  <rect x="135" y="242" width="95" height="16" rx="3" fill="#E2D5C8"/>
+  <path d="M155 242 L155 225 L165 225 L165 242 M180 242 L180 225 L190 225 L190 242 M205 242 L205 225 L215 225 L215 242" fill="#F5EBE0"/>
+  <rect x="172" y="275" width="20" height="32" rx="10" fill="#1A2332"/>
+  <rect width="400" height="520" fill="url(#fade1)"/>
+</svg>
