@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A6B8A"/>
+      <stop offset="55%" stop-color="#E79E6C"/>
+      <stop offset="100%" stop-color="#1A2332"/>
+    </linearGradient>
+    <linearGradient id="fade3" x1="0" y1="0.45" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A2332" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="520" fill="url(#g3)"/>
+  <circle cx="200" cy="145" r="52" fill="#FDE68A" opacity="0.75"/>
+  <!-- Montanhas e pinheiros da Serra Gaúcha -->
+  <path d="M0 320 Q110 240 220 310 Q320 245 400 300 L400 520 L0 520 Z" fill="#2A3B52"/>
+  <!-- Pinheiros/Araucárias e chalé alpino -->
+  <g fill="#1A2332">
+    <polygon points="70,250 45,330 95,330"/>
+    <polygon points="70,220 50,285 90,285"/>
+    <polygon points="330,245 305,330 355,330"/>
+    <polygon points="330,215 310,280 350,280"/>
+  </g>
+  <!-- Chalé iluminado -->
+  <polygon points="200,210 135,285 265,285" fill="#7C2D12"/>
+  <rect x="152" y="285" width="96" height="75" fill="#F5EBE0"/>
+  <rect x="172" y="302" width="20" height="24" rx="3" fill="#F39200"/>
+  <rect x="208" y="302" width="20" height="24" rx="3" fill="#F39200"/>
+  <rect width="400" height="520" fill="url(#fade3)"/>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6FA3D2"/>
+      <stop offset="50%" stop-color="#F6C28B"/>
+      <stop offset="100%" stop-color="#7C2D12"/>
+    </linearGradient>
+    <linearGradient id="fade2" x1="0" y1="0.45" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A2332" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="520" fill="url(#g2)"/>
+  <circle cx="115" cy="130" r="42" fill="#FEF3C7" opacity="0.8"/>
+  <!-- Platôs e cânions da Chapada Diamantina (Morro do Pai Inácio) -->
+  <path d="M-20 330 L65 215 L175 215 L235 315 L420 330 L420 520 L-20 520 Z" fill="#9A3412"/>
+  <path d="M135 350 L225 185 L345 185 L410 330 L410 520 L135 520 Z" fill="#7C2D12"/>
+  <path d="M225 185 L345 185 L335 210 L215 210 Z" fill="#B45309"/>
+  <!-- Cachoeira iluminada e vegetação -->
+  <rect x="272" y="210" width="12" height="150" rx="6" fill="#E0F2FE" opacity="0.8"/>
+  <path d="M0 360 Q120 335 250 365 Q330 350 400 370 L400 520 L0 520 Z" fill="#1E293B"/>
+  <rect width="400" height="520" fill="url(#fade2)"/>
+</svg>
