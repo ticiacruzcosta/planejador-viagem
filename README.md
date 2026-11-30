@@ -4,7 +4,8 @@
 
 Site que gera um **roteiro de viagem dia a dia** (manhã, tarde e noite) com **painel de orçamento**, a partir de destino, dias, viajantes, orçamento, época, interesses e ritmo. Usa o **Google Gemini** com saída estruturada. O diferencial: **a IA sugere, o código confere**. As contas e as verificações são feitas pelo servidor, não pelo modelo.
 
-**Demo online (Streamlit Cloud):** [https://planejador-viagem.streamlit.app/](https://planejador-viagem.streamlit.app/)
+**Site oficial no ar (FastAPI + HTML/CSS/JS):** [https://planejador-viagem.onrender.com/](https://planejador-viagem.onrender.com/)  
+**Versão alternativa (Streamlit Cloud):** [https://planejador-viagem.streamlit.app/](https://planejador-viagem.streamlit.app/)
 
 ![Prévia da interface do Planejador de Viagem com IA](docs/preview.svg)
 
