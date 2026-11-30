@@ -1,14 +1,21 @@
-/* Planejador de Viagem com IA — frontend sem framework.
+/* Planejador de Viagem com IA — frontend em JavaScript puro.
  *
- * Regra de segurança: textos que vêm da IA NUNCA são interpretados como HTML.
- * Todos os elementos são criados com document.createElement e preenchidos com
- * textContent, então um "<script>" vindo da IA aparece como texto inofensivo.
+ * Segurança: textos vindos da IA nunca são interpretados como HTML.
+ * Todos os nós são criados via document.createElement e preenchidos com
+ * textContent, bloqueando injeção de scripts na origem.
  */
 "use strict";
 
 const TEMPO_LIMITE_MS = 120_000;
-const CHAVE_STORAGE = "voyage_ia_ultimo_roteiro_v1";
-const CHAVE_TEMA = "voyage_ia_tema";
+
+/* Versionamento e migração de dados salvos no dispositivo */
+const VERSAO_ESTADO = 2;
+const CHAVE_STORAGE = "voyage_ia_estado_v2";
+const CHAVE_LEGADA_V1 = "voyage_ia_ultimo_roteiro_v1";
+
+const VERSAO_TEMA = 1;
+const CHAVE_TEMA = "voyage_ia_tema_v1";
+const CHAVE_TEMA_LEGADA = "voyage_ia_tema";
 
 const ROTULOS_PERIODO = { manha: "Manhã", tarde: "Tarde", noite: "Noite" };
 const ROTULOS_CATEGORIA = {
@@ -22,7 +29,7 @@ const ROTULO_SELO = { passeio: "Passeio", refeicao: "Refeição", transporte: "T
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const brl = (valor) => moeda.format(Number(valor) || 0);
 
-/* Atalho para criar elementos com texto puro (nunca HTML). */
+/* Atalho seguro para criar elementos com texto puro */
 function el(tag, opcoes = {}, filhos = []) {
   const elemento = document.createElement(tag);
   if (opcoes.classe) elemento.className = opcoes.classe;
@@ -37,11 +44,13 @@ function el(tag, opcoes = {}, filhos = []) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Referências da página                                                */
+/* Referências da página e estado em memória                            */
 /* ------------------------------------------------------------------ */
 const form = document.getElementById("form-roteiro");
 const botao = document.getElementById("botao-gerar");
 const botaoExemplo = document.getElementById("botao-exemplo");
+const botaoHeroDemo = document.getElementById("botao-hero-demo");
+const cartoesDestino = Array.from(document.querySelectorAll(".card-destino"));
 const toggleTema = document.getElementById("toggle-tema");
 const textoBotao = botao.querySelector(".botao-texto");
 const caixaErro = document.getElementById("erro");
@@ -50,22 +59,91 @@ const observacoes = document.getElementById("observacoes");
 const contadorObs = document.getElementById("contador-obs");
 const resumoDiaria = document.getElementById("resumo-diaria");
 
-let ultimoRoteiro = null; // guardado para download/cópia/localStorage
-// Guarda chaves "dia-indice" das atividades desmarcadas pelo usuário no simulador
+let emAndamento = false;
+let ultimoRoteiro = null;
 let atividadesExcluidas = new Set();
+let bagagemMarcada = new Set();
+const cacheExemplos = new Map();
 
 observacoes.addEventListener("input", () => {
   contadorObs.textContent = `${observacoes.value.length}/300`;
 });
 
 /* ------------------------------------------------------------------ */
-/* Componente Toggle Switch ☀️ / 🌙 (do UI Kit)                         */
+/* Proteção contra sobreposição do teclado virtual no celular           */
+/* ------------------------------------------------------------------ */
+function configurarTecladoMovel() {
+  document.addEventListener("focusin", (evento) => {
+    const alvo = evento.target;
+    if (alvo instanceof HTMLInputElement || alvo instanceof HTMLTextAreaElement) {
+      if (alvo.type !== "checkbox" && alvo.type !== "radio") {
+        document.body.classList.add("teclado-aberto");
+        setTimeout(() => {
+          alvo.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 180);
+      }
+    }
+  });
+
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      const ativo = document.activeElement;
+      const digitando =
+        (ativo instanceof HTMLInputElement && ativo.type !== "checkbox" && ativo.type !== "radio") ||
+        ativo instanceof HTMLTextAreaElement;
+      if (!digitando) {
+        document.body.classList.remove("teclado-aberto");
+      }
+    }, 120);
+  });
+
+  if (window.visualViewport) {
+    const alturaBase = window.innerHeight;
+    window.visualViewport.addEventListener("resize", () => {
+      const encolheu = alturaBase - window.visualViewport.height > 140;
+      document.body.classList.toggle("teclado-aberto", encolheu);
+    });
+  }
+}
+configurarTecladoMovel();
+
+/* ------------------------------------------------------------------ */
+/* Tema Claro / Escuro com migração de chave legada                     */
 /* ------------------------------------------------------------------ */
 function temaEscuroAtivo() {
   const salvo = document.documentElement.getAttribute("data-tema");
   if (salvo === "dark") return true;
   if (salvo === "light") return false;
-  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
+
+function salvarPreferenciaTema(tema) {
+  try {
+    localStorage.setItem(CHAVE_TEMA, JSON.stringify({ versao: VERSAO_TEMA, tema }));
+    localStorage.removeItem(CHAVE_TEMA_LEGADA);
+  } catch {
+    /* modo privado ou armazenamento bloqueado */
+  }
+}
+
+function lerPreferenciaTema() {
+  try {
+    const bruto = localStorage.getItem(CHAVE_TEMA);
+    if (bruto) {
+      const obj = JSON.parse(bruto);
+      if (obj && obj.versao === VERSAO_TEMA && (obj.tema === "dark" || obj.tema === "light")) {
+        return obj.tema;
+      }
+    }
+    const legado = localStorage.getItem(CHAVE_TEMA_LEGADA);
+    if (legado === "dark" || legado === "light") {
+      salvarPreferenciaTema(legado);
+      return legado;
+    }
+  } catch {
+    /* ignora dados inválidos */
+  }
+  return null;
 }
 
 function aplicarTema(tema) {
@@ -77,30 +155,26 @@ function aplicarTema(tema) {
   }
 }
 
-(function iniciarTema() {
-  try {
-    const salvo = localStorage.getItem(CHAVE_TEMA);
-    if (salvo === "dark" || salvo === "light") aplicarTema(salvo);
-    else aplicarTema();
-  } catch {
-    aplicarTema();
-  }
-})();
+aplicarTema(lerPreferenciaTema());
 
 if (toggleTema) {
   toggleTema.addEventListener("click", () => {
     const novoTema = temaEscuroAtivo() ? "light" : "dark";
     aplicarTema(novoTema);
-    try {
-      localStorage.setItem(CHAVE_TEMA, novoTema);
-    } catch {
-      /* ignora */
+    salvarPreferenciaTema(novoTema);
+  });
+}
+
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (!document.documentElement.hasAttribute("data-tema") && toggleTema) {
+      toggleTema.setAttribute("aria-checked", String(temaEscuroAtivo()));
     }
   });
 }
 
 /* ------------------------------------------------------------------ */
-/* Indicador de validação em tempo real (✓ verde do UI Kit)             */
+/* Indicador visual de validação nos campos                             */
 /* ------------------------------------------------------------------ */
 function campoEstaValido(input) {
   const valor = input.value.trim();
@@ -116,17 +190,13 @@ function atualizarChecksDosCampos() {
   for (const id of ["destino", "dias", "viajantes", "orcamento_brl", "epoca"]) {
     const input = document.getElementById(id);
     if (!input) continue;
-    const grupo = input.closest(".campo-mindora, .campo-underline");
-    const bolinha = grupo ? grupo.querySelector(".status-bolinha") : null;
-    const valido = campoEstaValido(input);
-    if (grupo) {
-      if (valido) {
-        input.removeAttribute("aria-invalid");
-        grupo.setAttribute("data-valido", "true");
-        if (bolinha) bolinha.textContent = "✓";
-      } else {
-        grupo.removeAttribute("data-valido");
-      }
+    const grupo = input.closest(".campo-mindora");
+    if (!grupo) continue;
+    if (campoEstaValido(input)) {
+      input.removeAttribute("aria-invalid");
+      grupo.setAttribute("data-valido", "true");
+    } else {
+      grupo.removeAttribute("data-valido");
     }
   }
 }
@@ -137,13 +207,12 @@ for (const id of ["destino", "dias", "viajantes", "orcamento_brl", "epoca"]) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Componente Accordion (+ / ✕ do UI Kit)                               */
+/* Componente Accordion (SVG rotativo em CSS, sem trocar glifo)         */
 /* ------------------------------------------------------------------ */
 for (const item of document.querySelectorAll(".acordeao-item")) {
   const gatilho = item.querySelector(".acordeao-gatilho");
   const corpo = item.querySelector(".acordeao-corpo");
-  const icone = item.querySelector(".acordeao-icone");
-  if (!gatilho || !corpo || !icone) continue;
+  if (!gatilho || !corpo) continue;
 
   gatilho.addEventListener("click", () => {
     const aberto = item.getAttribute("data-aberto") === "true";
@@ -151,12 +220,11 @@ for (const item of document.querySelectorAll(".acordeao-item")) {
     item.setAttribute("data-aberto", String(novoEstado));
     gatilho.setAttribute("aria-expanded", String(novoEstado));
     corpo.hidden = !novoEstado;
-    icone.textContent = novoEstado ? "✕" : "+";
   });
 }
 
 /* ------------------------------------------------------------------ */
-/* Resumo em tempo real: quanto dá por pessoa/dia antes de enviar       */
+/* Resumo em tempo real por pessoa/dia                                  */
 /* ------------------------------------------------------------------ */
 function atualizarResumoDiaria() {
   if (!resumoDiaria) return;
@@ -180,7 +248,7 @@ atualizarResumoDiaria();
 atualizarChecksDosCampos();
 
 /* ------------------------------------------------------------------ */
-/* Preencher o formulário a partir de um objeto de pedido               */
+/* Preenchimento do formulário                                          */
 /* ------------------------------------------------------------------ */
 function preencherFormulario(pedido) {
   document.getElementById("destino").value = pedido.destino || "";
@@ -203,45 +271,237 @@ function preencherFormulario(pedido) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Carregar roteiro de exemplo (funciona para Lisboa, Chapada e Gramado)*/
+/* Persistência versionada (v2) e conversão automática de v1            */
 /* ------------------------------------------------------------------ */
+function pacoteEhValido(pacote) {
+  return Boolean(
+    pacote &&
+    pacote.pedido &&
+    typeof pacote.pedido.destino === "string" &&
+    pacote.dados &&
+    pacote.dados.roteiro &&
+    Array.isArray(pacote.dados.roteiro.dias) &&
+    pacote.dados.orcamento &&
+    pacote.dados.orcamento.por_categoria
+  );
+}
+
+function normalizarPacoteParaV2(brutoObj) {
+  if (!pacoteEhValido(brutoObj)) return null;
+  const dados = {
+    ...brutoObj.dados,
+    avisos: Array.isArray(brutoObj.dados.avisos) ? brutoObj.dados.avisos : [],
+    checklist_bagagem: Array.isArray(brutoObj.dados.checklist_bagagem)
+      ? brutoObj.dados.checklist_bagagem
+      : [],
+  };
+  return {
+    versao: VERSAO_ESTADO,
+    salvoEm: typeof brutoObj.salvoEm === "number" ? brutoObj.salvoEm : Date.now(),
+    pedido: brutoObj.pedido,
+    dados,
+    atividadesExcluidas: Array.isArray(brutoObj.atividadesExcluidas) ? brutoObj.atividadesExcluidas : [],
+    bagagemMarcada: Array.isArray(brutoObj.bagagemMarcada) ? brutoObj.bagagemMarcada : [],
+  };
+}
+
+function salvarNoNavegador() {
+  if (!ultimoRoteiro) return;
+  try {
+    const registro = {
+      versao: VERSAO_ESTADO,
+      salvoEm: Date.now(),
+      pedido: ultimoRoteiro.pedido,
+      dados: ultimoRoteiro.dados,
+      atividadesExcluidas: Array.from(atividadesExcluidas),
+      bagagemMarcada: Array.from(bagagemMarcada),
+    };
+    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(registro));
+  } catch {
+    /* modo privado ou cota esgotada */
+  }
+}
+
+function limparDoNavegador() {
+  ultimoRoteiro = null;
+  atividadesExcluidas = new Set();
+  bagagemMarcada = new Set();
+  try {
+    localStorage.removeItem(CHAVE_STORAGE);
+    localStorage.removeItem(CHAVE_LEGADA_V1);
+  } catch {
+    /* ignora */
+  }
+}
+
+function restaurarDoNavegador() {
+  try {
+    const atual = localStorage.getItem(CHAVE_STORAGE);
+    let migrado = null;
+
+    if (atual) {
+      const lido = JSON.parse(atual);
+      if (lido && lido.versao === VERSAO_ESTADO) {
+        migrado = normalizarPacoteParaV2(lido);
+      } else {
+        migrado = normalizarPacoteParaV2(lido);
+      }
+    } else {
+      const legado = localStorage.getItem(CHAVE_LEGADA_V1);
+      if (legado) {
+        migrado = normalizarPacoteParaV2(JSON.parse(legado));
+        localStorage.removeItem(CHAVE_LEGADA_V1);
+      }
+    }
+
+    if (!migrado) return;
+    ultimoRoteiro = { pedido: migrado.pedido, dados: migrado.dados };
+    atividadesExcluidas = new Set(migrado.atividadesExcluidas);
+    bagagemMarcada = new Set(migrado.bagagemMarcada);
+    salvarNoNavegador();
+    preencherFormulario(migrado.pedido);
+    renderizarResultado(migrado.pedido, migrado.dados, { rolar: false });
+  } catch {
+    /* dados corrompidos de versões antigas são descartados com segurança */
+    limparDoNavegador();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Bloqueio global de concorrência + Skeleton UI                        */
+/* ------------------------------------------------------------------ */
+function definirOcupado(ocupado, modo = "ia") {
+  emAndamento = ocupado;
+  botao.disabled = ocupado;
+  if (botaoExemplo) botaoExemplo.disabled = ocupado;
+  if (botaoHeroDemo) botaoHeroDemo.disabled = ocupado;
+  for (const card of cartoesDestino) {
+    card.disabled = ocupado;
+  }
+
+  const gerandoIA = ocupado && modo === "ia";
+  botao.setAttribute("aria-busy", String(gerandoIA));
+  resultado.setAttribute("aria-busy", String(ocupado));
+  textoBotao.textContent = gerandoIA ? "Gerando roteiro..." : "Gerar roteiro com IA";
+}
+
+function renderizarEsqueleto(diasPedidos = 3, mensagemStatus = "Montando seu roteiro dia a dia e conferindo o orçamento...") {
+  const qtdDias = Math.min(Math.max(Number(diasPedidos) || 3, 1), 3);
+  const blocos = [
+    el("article", { classe: "cartao", attrs: { "aria-hidden": "true" } }, [
+      el("p", { classe: "esqueleto-status", texto: mensagemStatus }),
+      el("div", { classe: "esqueleto-linha esqueleto-titulo" }),
+      el("div", { classe: "esqueleto-linha esqueleto-subtitulo" }),
+      el("div", { classe: "esqueleto-linha esqueleto-curta" }),
+    ]),
+    el("article", { classe: "cartao", attrs: { "aria-hidden": "true" } }, [
+      el("div", { classe: "esqueleto-linha esqueleto-curta" }),
+      el("div", { classe: "metricas" }, [
+        el("div", { classe: "esqueleto-caixa" }),
+        el("div", { classe: "esqueleto-caixa" }),
+        el("div", { classe: "esqueleto-caixa" }),
+        el("div", { classe: "esqueleto-caixa" }),
+      ]),
+      el("div", { classe: "esqueleto-linha esqueleto-barra" }),
+      el("div", { classe: "esqueleto-linha esqueleto-barra" }),
+    ]),
+  ];
+
+  for (let i = 0; i < qtdDias; i += 1) {
+    blocos.push(
+      el("article", { classe: "cartao", attrs: { "aria-hidden": "true" } }, [
+        el("div", { classe: "esqueleto-linha esqueleto-titulo" }),
+        el("div", { classe: "esqueleto-linha esqueleto-subtitulo" }),
+        el("div", { classe: "esqueleto-linha esqueleto-subtitulo" }),
+      ])
+    );
+  }
+
+  resultado.replaceChildren(
+    el("h2", { classe: "visualmente-oculto", texto: "Carregando roteiro" }),
+    ...blocos
+  );
+  resultado.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderizarEstadoVazio() {
+  resultado.replaceChildren(
+    el("h2", { classe: "visualmente-oculto", texto: "Resultado do Roteiro", attrs: { id: "titulo-resultado" } }),
+    el("div", { classe: "banner-chamada", attrs: { id: "vazio" } }, [
+      el("div", { classe: "banner-chamada-texto" }, [
+        el("span", { classe: "badge-tag badge-banner", texto: "Seu Roteiro Sob Medida" }),
+        el("h3", { classe: "titulo-banner", texto: "Pronto para Decolar?" }),
+        el("p", {
+          texto: "Preencha os campos acima ou toque em “Carregar roteiro de exemplo” para ver a programação dia a dia, o gráfico de gastos por categoria e o checklist de bagagem.",
+        }),
+      ]),
+    ])
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Roteiros de exemplo com cache instantâneo                            */
+/* ------------------------------------------------------------------ */
+function normalizarChaveExemplo(texto) {
+  const limpo = String(texto || "lisboa").toLowerCase();
+  if (limpo.includes("chapada")) return "chapada";
+  if (limpo.includes("gramado") || limpo.includes("canela")) return "gramado";
+  return "lisboa";
+}
+
+function aplicarPacoteExemplo(pacote) {
+  atividadesExcluidas = new Set();
+  bagagemMarcada = new Set();
+  ultimoRoteiro = { pedido: pacote.pedido, dados: pacote.dados };
+  preencherFormulario(pacote.pedido);
+  salvarNoNavegador();
+  renderizarResultado(pacote.pedido, pacote.dados);
+}
+
 async function carregarRoteiroDeExemplo(destinoPreferido = "") {
+  if (emAndamento) return;
   esconderErro();
   limparMarcacoesDeErro();
-  if (botaoExemplo) botaoExemplo.disabled = true;
+
+  const consulta = destinoPreferido || document.getElementById("destino").value || "lisboa";
+  const chave = normalizarChaveExemplo(consulta);
+
+  if (cacheExemplos.has(chave)) {
+    aplicarPacoteExemplo(cacheExemplos.get(chave));
+    return;
+  }
+
+  definirOcupado(true, "exemplo");
   try {
-    const consulta = destinoPreferido || document.getElementById("destino").value || "lisboa";
-    const resposta = await fetch(`/api/exemplo?destino=${encodeURIComponent(consulta)}`);
+    const resposta = await fetch(`/api/exemplo?destino=${encodeURIComponent(chave)}`);
     if (!resposta.ok) {
-      mostrarErro("Não foi possível carregar o roteiro de exemplo.");
+      mostrarErro("Não foi possível carregar o roteiro de exemplo agora.");
       return;
     }
     const pacote = await resposta.json();
-    atividadesExcluidas = new Set();
-    ultimoRoteiro = pacote;
-    preencherFormulario(pacote.pedido);
-    salvarNoNavegador(pacote);
-    renderizarResultado(pacote.pedido, pacote.dados);
+    if (pacoteEhValido(pacote)) {
+      cacheExemplos.set(chave, pacote);
+      aplicarPacoteExemplo(pacote);
+    } else {
+      mostrarErro("Não foi possível carregar o roteiro de exemplo agora.");
+    }
   } catch {
-    mostrarErro("Falha de conexão ao carregar o exemplo.");
+    mostrarErro("Falha de conexão ao carregar o roteiro de exemplo.");
   } finally {
-    if (botaoExemplo) botaoExemplo.disabled = false;
+    definirOcupado(false);
   }
 }
 
 if (botaoExemplo) {
   botaoExemplo.addEventListener("click", () => carregarRoteiroDeExemplo());
 }
-const botaoHeroDemo = document.getElementById("botao-hero-demo");
 if (botaoHeroDemo) {
   botaoHeroDemo.addEventListener("click", () => carregarRoteiroDeExemplo("lisboa"));
 }
 
-/* ------------------------------------------------------------------ */
-/* Preenchimento rápido ao clicar em "Destinos Populares"               */
-/* ------------------------------------------------------------------ */
-for (const card of document.querySelectorAll(".card-destino")) {
+for (const card of cartoesDestino) {
   card.addEventListener("click", () => {
+    if (emAndamento) return;
     const d = card.dataset;
     preencherFormulario({
       destino: d.destino,
@@ -253,43 +513,12 @@ for (const card of document.querySelectorAll(".card-destino")) {
       ritmo: d.ritmo,
       observacoes: d.obs,
     });
-
-    esconderErro();
-    limparMarcacoesDeErro();
-    atualizarChecksDosCampos();
-    document.getElementById("planejador").scrollIntoView({ behavior: "smooth", block: "center" });
-    botao.focus();
+    carregarRoteiroDeExemplo(d.destino || "lisboa");
   });
 }
 
 /* ------------------------------------------------------------------ */
-/* Persistência no navegador (localStorage)                             */
-/* ------------------------------------------------------------------ */
-function salvarNoNavegador(pacote) {
-  try {
-    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(pacote));
-  } catch {
-    /* modo privado ou quota cheia: ignora silenciosamente */
-  }
-}
-
-function restaurarDoNavegador() {
-  try {
-    const bruto = localStorage.getItem(CHAVE_STORAGE);
-    if (!bruto) return;
-    const pacote = JSON.parse(bruto);
-    if (pacote && pacote.pedido && pacote.dados && pacote.dados.roteiro) {
-      ultimoRoteiro = pacote;
-      preencherFormulario(pacote.pedido);
-      renderizarResultado(pacote.pedido, pacote.dados, { rolar: false });
-    }
-  } catch {
-    /* JSON antigo ou inválido: ignora */
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Leitura e validação do formulário (o servidor valida de novo!)       */
+/* Leitura, validação e chave de idempotência                           */
 /* ------------------------------------------------------------------ */
 function lerFormulario() {
   const dados = new FormData(form);
@@ -305,20 +534,29 @@ function lerFormulario() {
   };
 }
 
+function gerarChaveIdempotencia(pedido) {
+  const janelaMinuto = Math.floor(Date.now() / 60_000);
+  const texto = `${janelaMinuto}:${JSON.stringify(pedido)}`;
+  let hash = 2166136261;
+  for (let i = 0; i < texto.length; i += 1) {
+    hash ^= texto.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `idem-${janelaMinuto}-${(hash >>> 0).toString(16)}`;
+}
+
 function limparMarcacoesDeErro() {
-  for (const item of form.querySelectorAll("[aria-invalid]")) item.removeAttribute("aria-invalid");
+  for (const item of form.querySelectorAll("[aria-invalid]")) {
+    item.removeAttribute("aria-invalid");
+  }
 }
 
 function marcarCampo(nome) {
   const alvo = document.getElementById(nome);
   if (alvo) {
     alvo.setAttribute("aria-invalid", "true");
-    const grupo = alvo.closest(".campo-mindora, .campo-underline");
-    if (grupo) {
-      grupo.removeAttribute("data-valido");
-      const bolinha = grupo.querySelector(".status-bolinha");
-      if (bolinha) bolinha.textContent = "✕";
-    }
+    const grupo = alvo.closest(".campo-mindora");
+    if (grupo) grupo.removeAttribute("data-valido");
   }
   return alvo;
 }
@@ -339,11 +577,18 @@ function validarNoNavegador(pedido) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Mensagens de erro                                                    */
+/* Mensagens de erro amigáveis (nunca expõe códigos ou chaves cruas)    */
 /* ------------------------------------------------------------------ */
 const NOMES_CAMPOS = {
-  destino: "Destino", dias: "Dias", viajantes: "Viajantes", orcamento_brl: "Orçamento",
-  epoca: "Época", interesses: "Interesses", ritmo: "Ritmo", observacoes: "Observações",
+  destino: "Destino",
+  dias: "Dias",
+  viajantes: "Viajantes",
+  orcamento_brl: "Orçamento",
+  epoca: "Época",
+  interesses: "Interesses",
+  ritmo: "Ritmo",
+  observacoes: "Observações",
+  formulario: "Formulário",
 };
 
 function mostrarErro(mensagem, itens = []) {
@@ -362,8 +607,10 @@ function esconderErro() {
 
 function errosDeCampo(erros) {
   return erros.map(({ campo, mensagem }) => {
-    marcarCampo(campo);
-    return `${NOMES_CAMPOS[campo] || campo}: ${mensagem}`;
+    if (NOMES_CAMPOS[campo]) marcarCampo(campo);
+    const rotulo = NOMES_CAMPOS[campo] || "Formulário";
+    const textoSeguro = typeof mensagem === "string" && mensagem.length < 120 ? mensagem : "valor inválido";
+    return `${rotulo}: ${textoSeguro}`;
   });
 }
 
@@ -372,46 +619,39 @@ async function tratarRespostaDeErro(resposta) {
   try {
     corpo = await resposta.json();
   } catch {
-    /* corpo não era JSON: usa as mensagens padrão abaixo */
+    /* resposta sem JSON */
   }
-  const detalhe = typeof corpo.detail === "string" ? corpo.detail : "";
 
   if (resposta.status === 422) {
     const erros = Array.isArray(corpo.erros) ? corpo.erros : [];
-    mostrarErro("Alguns campos estão inválidos:", errosDeCampo(erros));
+    mostrarErro("Alguns campos precisam de revisão:", errosDeCampo(erros));
   } else if (resposta.status === 429) {
     const segundos = Number(resposta.headers.get("Retry-After"));
     const espera = Number.isFinite(segundos) && segundos > 0
-      ? ` Tente de novo em cerca de ${Math.ceil(segundos / 60)} minuto(s).`
-      : "";
-    mostrarErro((detalhe || "Muitos pedidos.") + espera);
+      ? ` Tente novamente em cerca de ${Math.ceil(segundos / 60)} minuto(s).`
+      : " Aguarde alguns minutos e tente novamente.";
+    const base = typeof corpo.detail === "string" && corpo.detail.includes("hoje")
+      ? "O site atingiu o limite diário de roteiros gratuitos."
+      : "Você fez muitos pedidos em pouco tempo.";
+    mostrarErro(base + espera);
   } else if (resposta.status === 503) {
     mostrarErro(
-      (detalhe || "Serviço indisponível no momento.") +
-      " Dica: clique em 'VER ROTEIRO DE EXEMPLO' acima para testar o roteiro desse destino sem chave de API."
+      "A geração por IA não está ativa neste ambiente agora. Toque em “Carregar roteiro de exemplo” no topo do formulário para testar um roteiro completo."
     );
   } else if (resposta.status === 413) {
-    mostrarErro("Os dados enviados são grandes demais. Encurte as observações.");
+    mostrarErro("O texto enviado é longo demais. Encurte o campo de observações e tente novamente.");
   } else {
-    mostrarErro(detalhe || "Não foi possível gerar o roteiro agora. Tente novamente em instantes.");
+    mostrarErro("Não foi possível gerar o roteiro agora. Aguarde alguns instantes e tente novamente.");
   }
 }
 
 /* ------------------------------------------------------------------ */
-/* Estado de carregamento                                               */
-/* ------------------------------------------------------------------ */
-function definirCarregando(carregando) {
-  botao.disabled = carregando;
-  botao.setAttribute("aria-busy", String(carregando));
-  resultado.setAttribute("aria-busy", String(carregando));
-  textoBotao.textContent = carregando ? "GERANDO…" : "GERAR ROTEIRO";
-}
-
-/* ------------------------------------------------------------------ */
-/* Envio                                                                */
+/* Envio do formulário                                                  */
 /* ------------------------------------------------------------------ */
 form.addEventListener("submit", async (evento) => {
   evento.preventDefault();
+  if (emAndamento) return;
+
   esconderErro();
   limparMarcacoesDeErro();
 
@@ -422,44 +662,61 @@ form.addEventListener("submit", async (evento) => {
       marcarCampo(campo);
       return mensagem;
     });
-    mostrarErro("Revise os campos:", textos);
+    mostrarErro("Revise os campos destacados:", textos);
     return;
   }
 
-  definirCarregando(true);
+  const backupAnterior = ultimoRoteiro;
+  definirOcupado(true, "ia");
+  renderizarEsqueleto(pedido.dias);
+
   const controle = new AbortController();
   const temporizador = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
 
   try {
     const resposta = await fetch("/api/roteiro", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": gerarChaveIdempotencia(pedido),
+      },
       body: JSON.stringify(pedido),
       signal: controle.signal,
     });
     if (!resposta.ok) {
+      if (backupAnterior) {
+        renderizarResultado(backupAnterior.pedido, backupAnterior.dados, { rolar: false });
+      } else {
+        renderizarEstadoVazio();
+      }
       await tratarRespostaDeErro(resposta);
       return;
     }
     const dados = await resposta.json();
     atividadesExcluidas = new Set();
+    bagagemMarcada = new Set();
     ultimoRoteiro = { pedido, dados };
-    salvarNoNavegador(ultimoRoteiro);
+    salvarNoNavegador();
     renderizarResultado(pedido, dados);
   } catch (erro) {
-    if (erro.name === "AbortError") {
-      mostrarErro("A geração demorou demais. Tente novamente, talvez com menos dias.");
+    if (backupAnterior) {
+      renderizarResultado(backupAnterior.pedido, backupAnterior.dados, { rolar: false });
     } else {
-      mostrarErro("Falha de conexão com o servidor. Verifique sua internet e tente de novo.");
+      renderizarEstadoVazio();
+    }
+    if (erro && erro.name === "AbortError") {
+      mostrarErro("A geração demorou além do esperado. Tente novamente ou escolha menos dias.");
+    } else {
+      mostrarErro("Sem conexão com o servidor. Verifique sua internet e tente novamente.");
     }
   } finally {
     clearTimeout(temporizador);
-    definirCarregando(false);
+    definirOcupado(false);
   }
 });
 
 /* ------------------------------------------------------------------ */
-/* Simulador de orçamento no navegador (ao marcar/desmarcar atividade)  */
+/* Simulador de orçamento no navegador                                  */
 /* ------------------------------------------------------------------ */
 function calcularOrcamentoAtivo(pedido, roteiro) {
   const categorias = { hospedagem: 0, passeio: 0, refeicao: 0, transporte: 0 };
@@ -496,29 +753,58 @@ function subtotalDoDia(dia) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Renderização (só textContent)                                        */
+/* Renderização do resultado (100% textContent)                         */
 /* ------------------------------------------------------------------ */
 function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
-  const { roteiro, avisos, checklist_bagagem: bagagem = [] } = dados;
+  const { roteiro, avisos = [], checklist_bagagem: bagagem = [] } = dados;
   const blocos = [];
 
-  // Botões de ação no padrão do UI Kit: Contornados (LOG IN) e Sólido (CREATE)
-  const botaoCopiar = el("button", { classe: "btn btn-contorno btn-pequeno", texto: "COPIAR TEXTO", attrs: { type: "button" } });
+  const botaoCopiar = el("button", {
+    classe: "btn btn-contorno btn-pequeno",
+    texto: "Copiar texto",
+    attrs: { type: "button" },
+  });
   botaoCopiar.addEventListener("click", async () => {
-    if (!ultimoRoteiro || !navigator.clipboard) return;
+    if (!ultimoRoteiro || !navigator.clipboard || botaoCopiar.disabled) return;
+    botaoCopiar.disabled = true;
     try {
       await navigator.clipboard.writeText(gerarMarkdown(ultimoRoteiro));
-      botaoCopiar.textContent = "COPIADO! ✓";
-      setTimeout(() => { botaoCopiar.textContent = "COPIAR TEXTO"; }, 2000);
+      botaoCopiar.textContent = "Copiado";
+      setTimeout(() => {
+        botaoCopiar.textContent = "Copiar texto";
+        botaoCopiar.disabled = false;
+      }, 1800);
     } catch {
-      botaoCopiar.textContent = "ERRO AO COPIAR";
+      botaoCopiar.textContent = "Falha ao copiar";
+      setTimeout(() => {
+        botaoCopiar.textContent = "Copiar texto";
+        botaoCopiar.disabled = false;
+      }, 1800);
     }
   });
 
-  const botaoImprimir = el("button", { classe: "btn btn-contorno btn-pequeno", texto: "IMPRIMIR / PDF", attrs: { type: "button" } });
+  const botaoImprimir = el("button", {
+    classe: "btn btn-contorno btn-pequeno",
+    texto: "Imprimir / PDF",
+    attrs: { type: "button" },
+  });
   botaoImprimir.addEventListener("click", () => window.print());
 
-  const botaoBaixar = el("button", { classe: "btn btn-escuro btn-pequeno", texto: "BAIXAR MARKDOWN →", attrs: { type: "button" } });
+  const botaoLimpar = el("button", {
+    classe: "btn btn-contorno btn-pequeno",
+    texto: "Limpar",
+    attrs: { type: "button" },
+  });
+  botaoLimpar.addEventListener("click", () => {
+    limparDoNavegador();
+    renderizarEstadoVazio();
+  });
+
+  const botaoBaixar = el("button", {
+    classe: "btn btn-escuro btn-pequeno",
+    texto: "Baixar Markdown",
+    attrs: { type: "button" },
+  });
   botaoBaixar.addEventListener("click", baixarMarkdown);
 
   blocos.push(
@@ -528,13 +814,12 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
           el("h2", { texto: `Roteiro: ${roteiro.destino}` }),
           el("p", { texto: `${pedido.dias} dia(s) · ${pedido.viajantes} viajante(s) · ritmo ${pedido.ritmo} · ${pedido.epoca}` }),
         ]),
-        el("div", { classe: "acoes-roteiro" }, [botaoCopiar, botaoImprimir, botaoBaixar]),
+        el("div", { classe: "acoes-roteiro" }, [botaoCopiar, botaoImprimir, botaoLimpar, botaoBaixar]),
       ]),
       el("p", { texto: roteiro.resumo }),
     ])
   );
 
-  // Avisos da verificação do servidor
   if (avisos.length) {
     blocos.push(
       el("div", { classe: "alerta alerta-aviso", attrs: { role: "status" } }, [
@@ -544,30 +829,29 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
     );
   }
 
-  // Container do painel de orçamento (para re-renderizar rápido quando o usuário desmarcar atividades)
   const containerOrcamento = el("div", { attrs: { id: "container-orcamento" } }, [
     painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro)),
   ]);
   blocos.push(containerOrcamento);
 
-  // Barra de filtro rápido de dias ("Todos os dias" | "Dia 1" | "Dia 2"...)
   if (roteiro.dias.length > 1) {
     blocos.push(criarFiltroDeDias(roteiro.dias));
   }
 
-  // Cartões de cada dia
   roteiro.dias.forEach((dia) => {
-    blocos.push(cartaoDia(dia, () => {
-      containerOrcamento.replaceChildren(painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro)));
-    }));
+    blocos.push(
+      cartaoDia(dia, () => {
+        salvarNoNavegador();
+        containerOrcamento.replaceChildren(painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro)));
+      })
+    );
   });
 
-  // Checklist determinístico de bagagem gerado em Python
   if (bagagem.length) {
     blocos.push(cartaoBagagem(bagagem));
   }
 
-  if (roteiro.dicas_gerais.length) {
+  if (Array.isArray(roteiro.dicas_gerais) && roteiro.dicas_gerais.length) {
     blocos.push(
       el("article", { classe: "cartao" }, [
         el("h3", { texto: "Dicas gerais" }),
@@ -627,7 +911,7 @@ function painelOrcamento(orc) {
   const usado = Math.max(0, orc.percentual_usado);
 
   const preenchimento = el("div", { classe: `uso-preenchimento${orc.dentro_do_orcamento ? "" : " estourou"}` });
-  preenchimento.style.width = `${Math.min(usado, 100)}%`; // CSSOM: permitido pela CSP
+  preenchimento.style.width = `${Math.min(usado, 100)}%`;
 
   const maiorCategoria = Math.max(...Object.values(orc.por_categoria), 0);
   const barras = Object.entries(ROTULOS_CATEGORIA).map(([chave, rotulo]) => {
@@ -675,24 +959,30 @@ function painelOrcamento(orc) {
 function cartaoDia(dia, aoAlterarSimulacao) {
   const spanSubtotal = el("span", { classe: "dia-subtotal", texto: `Total do dia: ${brl(subtotalDoDia(dia))}` });
 
-  const periodos = ["manha", "tarde", "noite"].map((periodo) => {
-    const itens = [];
-    dia.atividades.forEach((atividade, idx) => {
-      if (atividade.periodo !== periodo) return;
-      const chave = `${dia.numero}-${idx}`;
-      itens.push(
-        itemAtividade(atividade, chave, () => {
-          spanSubtotal.textContent = `Total do dia: ${brl(subtotalDoDia(dia))}`;
-          if (aoAlterarSimulacao) aoAlterarSimulacao();
-        })
-      );
-    });
-    if (!itens.length) return null;
-    return el("section", { classe: "periodo" }, [
-      el("h4", { texto: ROTULOS_PERIODO[periodo] }),
-      el("ul", { classe: "atividades" }, itens),
-    ]);
-  });
+  const periodos = ["manha", "tarde", "noite"]
+    .map((periodo) => {
+      const itens = [];
+      (dia.atividades || []).forEach((atividade, idx) => {
+        if (atividade.periodo !== periodo) return;
+        const chave = `${dia.numero}-${idx}`;
+        itens.push(
+          itemAtividade(atividade, chave, () => {
+            spanSubtotal.textContent = `Total do dia: ${brl(subtotalDoDia(dia))}`;
+            if (aoAlterarSimulacao) aoAlterarSimulacao();
+          })
+        );
+      });
+      if (!itens.length) return null;
+      return el("section", { classe: "periodo" }, [
+        el("h4", { texto: ROTULOS_PERIODO[periodo] }),
+        el("ul", { classe: "atividades" }, itens),
+      ]);
+    })
+    .filter(Boolean);
+
+  const conteudoPeriodos = periodos.length
+    ? periodos
+    : [el("p", { classe: "dica", texto: "Nenhuma atividade programada para este dia." })];
 
   return el("article", { classe: "cartao", attrs: { "data-cartao-dia": String(dia.numero) } }, [
     el("div", { classe: "dia-cabecalho" }, [
@@ -705,7 +995,7 @@ function cartaoDia(dia, aoAlterarSimulacao) {
         spanSubtotal,
       ]),
     ]),
-    ...periodos,
+    ...conteudoPeriodos,
     dia.dica_do_dia ? el("p", { classe: "dica-dia", texto: `Dica do dia: ${dia.dica_do_dia}` }) : null,
   ].filter(Boolean));
 }
@@ -749,23 +1039,31 @@ function cartaoBagagem(itens) {
     el(
       "ul",
       { classe: "grid-bagagem" },
-      itens.map((texto) =>
-        el("li", {}, [
+      itens.map((texto) => {
+        const input = el("input", { attrs: { type: "checkbox" } });
+        input.checked = bagagemMarcada.has(texto);
+        input.addEventListener("change", () => {
+          if (input.checked) bagagemMarcada.add(texto);
+          else bagagemMarcada.delete(texto);
+          salvarNoNavegador();
+        });
+        return el("li", {}, [
           el("label", { classe: "item-bagagem" }, [
-            el("input", { attrs: { type: "checkbox" } }),
+            input,
             el("span", { texto }),
           ]),
-        ])
-      )
+        ]);
+      })
     ),
   ]);
 }
 
 /* ------------------------------------------------------------------ */
-/* Download em Markdown (texto puro, gerado no navegador)              */
+/* Download em Markdown                                                 */
 /* ------------------------------------------------------------------ */
 function gerarMarkdown({ pedido, dados }) {
-  const { roteiro, orcamento: orc, avisos, checklist_bagagem: bagagem = [] } = dados;
+  const { roteiro, avisos = [], checklist_bagagem: bagagem = [] } = dados;
+  const orc = calcularOrcamentoAtivo(pedido, roteiro);
   const linhas = [
     `# Roteiro: ${roteiro.destino}`,
     "",
@@ -805,12 +1103,17 @@ function gerarMarkdown({ pedido, dados }) {
       }
       linhas.push("");
     }
-    if (dia.dica_do_dia) linhas.push(`> 💡 ${dia.dica_do_dia}`, "");
+    if (dia.dica_do_dia) linhas.push(`> Dica do dia: ${dia.dica_do_dia}`, "");
   }
   if (bagagem.length) {
-    linhas.push("## Checklist de bagagem", "", ...bagagem.map((item) => `- [ ] ${item}`), "");
+    linhas.push(
+      "## Checklist de bagagem",
+      "",
+      ...bagagem.map((item) => `- [${bagagemMarcada.has(item) ? "x" : " "}] ${item}`),
+      ""
+    );
   }
-  if (roteiro.dicas_gerais.length) {
+  if (Array.isArray(roteiro.dicas_gerais) && roteiro.dicas_gerais.length) {
     linhas.push("## Dicas gerais", "", ...roteiro.dicas_gerais.map((d) => `- ${d}`), "");
   }
   return linhas.join("\n");

@@ -52,3 +52,10 @@ def test_custos_negativos_viram_zero():
     roteiro = interpretar_roteiro(json.dumps(dados))
     assert roteiro.dias[0].atividades[0].custo_brl == 0
     assert roteiro.dias[0].hospedagem_brl == 0
+
+
+def test_dia_sem_atividades_gera_erro():
+    dados = json.loads(roteiro_json())
+    dados["dias"][0]["atividades"] = []
+    with pytest.raises(ErroRespostaInvalida):
+        interpretar_roteiro(json.dumps(dados))
