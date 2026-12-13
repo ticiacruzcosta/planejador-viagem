@@ -30,6 +30,7 @@
 
       <ul class="nav-links">
         <li><a class="nav-ativo" href="#planejador">Planejar</a></li>
+        <li><a href="#como-funciona">Como funciona</a></li>
         <li><a href="#destinos-populares">Destinos</a></li>
         <li><a href="#resultado">Roteiro</a></li>
         <li><a href="#duvidas">Dúvidas</a></li>
@@ -71,42 +72,17 @@
           <a class="btn btn-secundario" href="#destinos-populares">
             <span>Explorar destinos</span>
           </a>
-          <a class="btn-terciario" href="#duvidas">
-            <span>Tirar dúvidas</span>
-            <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </a>
-        </div>
-
-        <div class="trusted-bar" aria-label="Recursos incluídos no seu roteiro">
-          <span class="trusted-label">Tudo pronto em um só lugar:</span>
-          <div class="trusted-logos">
-            <span class="trusted-item">Manhã, tarde e noite</span>
-            <span class="trusted-item">Gastos por categoria</span>
-            <span class="trusted-item">Lista de bagagem</span>
-            <span class="trusted-item">PDF e Google Maps</span>
-          </div>
         </div>
       </div>
 
       <div class="hero-media">
         <div class="media-card">
           <img src="/hero-viagem.svg" alt="Vista costeira ao pôr do sol com arquitetura mediterrânea" class="media-card-img">
-          <div class="media-topo">
-            <span class="badge-tag badge-popular">Destinos Nacionais e Internacionais</span>
-            <span class="badge-tag badge-premium">Orçamento Claro</span>
-          </div>
           <div class="media-glass">
             <div class="media-glass-info">
               <strong>Roteiros dia a dia sob medida</strong>
               <span>Passeios agrupados por região, dicas locais e controle de gastos</span>
             </div>
-            <button type="button" id="botao-hero-demo" class="media-play" aria-label="Ver um roteiro de exemplo" title="Ver roteiro de exemplo">
-              <svg class="icone-20" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/>
-              </svg>
-            </button>
           </div>
         </div>
       </div>
@@ -114,102 +90,166 @@
   </header>
 
   <main id="conteudo" class="pagina">
+    <!-- ==================== COMO FUNCIONA (3 ETAPAS) ==================== -->
+    <section id="como-funciona" class="secao-etapas" aria-labelledby="titulo-como-funciona">
+      <div class="etapas-cabecalho">
+        <h2 id="titulo-como-funciona" class="titulo-secao">A IA sugere, o código confere</h2>
+        <p class="etapas-resumo">Sem erros de soma, sem dias faltando e com simulação financeira em tempo real.</p>
+      </div>
+
+      <div class="etapas-grid">
+        <article class="etapa-card">
+          <span class="etapa-numero">01 · Seu estilo</span>
+          <h3>Defina destino, ritmo e teto</h3>
+          <p>Escolha duração, grupo, orçamento e interesses com cálculo instantâneo da média diária por pessoa.</p>
+        </article>
+
+        <article class="etapa-card">
+          <span class="etapa-numero">02 · Curadoria IA</span>
+          <h3>Roteiro agrupado por região</h3>
+          <p>O modelo cria passeios próximos para manhã, tarde e noite com dicas locais em formato estruturado.</p>
+        </article>
+
+        <article class="etapa-card">
+          <span class="etapa-numero">03 · Auditoria no servidor</span>
+          <h3>Contas e limites verificados</h3>
+          <p>O servidor soma categorias, confere o número de dias e valida o orçamento antes de exibir na tela.</p>
+        </article>
+      </div>
+    </section>
+
     <!-- ==================== FORMULÁRIO ==================== -->
     <section id="planejador" class="secao-form" aria-labelledby="titulo-form">
       <div class="cartao form-card">
         <div class="form-topo">
-          <div>
-            <span class="badge-tag badge-popular">Planejador Inteligente</span>
-            <h2 id="titulo-form" class="titulo-h2">Configure sua próxima viagem</h2>
-          </div>
-          <button id="botao-exemplo" class="btn btn-secundario btn-pequeno" type="button">
+          <h2 id="titulo-form" class="titulo-h2">Configure sua próxima viagem</h2>
+          <button id="botao-exemplo" class="btn-terciario" type="button">
+            <span>ou veja um roteiro de exemplo</span>
             <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <span>Ver roteiro de exemplo</span>
           </button>
         </div>
 
+        <div id="barra-recentes" class="barra-recentes-bloco" aria-label="Roteiros recentes salvos neste dispositivo" hidden>
+          <span class="atalhos-rotulo">Roteiros recentes:</span>
+          <div id="lista-recentes" class="atalhos-lista"></div>
+        </div>
+
         <form id="form-roteiro" novalidate>
-          <div class="inputs-grid">
-            <div class="campo-mindora campo-largo">
-              <label for="destino">Destino</label>
-              <div class="input-box">
-                <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="none" stroke="currentColor" stroke-width="1.7"/>
-                </svg>
-                <input class="campo-limpo" id="destino" name="destino" type="text" required minlength="2" maxlength="80"
-                       autocomplete="off" placeholder="Ex.: Lisboa, Portugal">
-                <span class="status-bolinha" aria-hidden="true">
-                  <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </span>
+          <div class="inputs-bento">
+            <div class="inputs-bento-topo">
+              <div class="campo-mindora campo-largo">
+                <label for="destino">Destino</label>
+                <div class="input-box">
+                  <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                  </svg>
+                  <input class="campo-limpo" id="destino" name="destino" type="text" required minlength="2" maxlength="80"
+                         autocomplete="off" placeholder="Ex.: Lisboa, Portugal">
+                  <button type="button" class="btn-limpar-campo" data-limpar="destino" aria-label="Limpar destino" hidden>
+                    <svg class="icone-16" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                  <span class="status-bolinha" aria-hidden="true">
+                    <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  </span>
+                </div>
+              </div>
+
+              <div class="campo-mindora">
+                <label for="dias">Dias (1–14)</label>
+                <div class="input-box input-box-stepper">
+                  <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                    <path d="M8 2v4M16 2v4M3 9h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  </svg>
+                  <button type="button" class="btn-stepper" data-stepper="dias" data-passo="-1" aria-label="Diminuir dias">−</button>
+                  <input class="campo-limpo campo-central" id="dias" name="dias" type="number" required min="1" max="14" step="1" value="3"
+                         inputmode="numeric" aria-describedby="dica-dias">
+                  <button type="button" class="btn-stepper" data-stepper="dias" data-passo="1" aria-label="Aumentar dias">+</button>
+                  <span class="status-bolinha" aria-hidden="true">
+                    <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  </span>
+                </div>
+                <small id="dica-dias" class="visualmente-oculto">De 1 a 14 dias</small>
+              </div>
+
+              <div class="campo-mindora">
+                <label for="viajantes">Viajantes (1–10)</label>
+                <div class="input-box input-box-stepper">
+                  <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                    <path d="M2.5 19a6.5 6.5 0 0 1 13 0M16 7a3 3 0 0 1 0 6M17.5 19a5.5 5.5 0 0 0-3-4.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  </svg>
+                  <button type="button" class="btn-stepper" data-stepper="viajantes" data-passo="-1" aria-label="Diminuir viajantes">−</button>
+                  <input class="campo-limpo campo-central" id="viajantes" name="viajantes" type="number" required min="1" max="10" step="1" value="2"
+                         inputmode="numeric" aria-describedby="dica-viajantes">
+                  <button type="button" class="btn-stepper" data-stepper="viajantes" data-passo="1" aria-label="Aumentar viajantes">+</button>
+                  <span class="status-bolinha" aria-hidden="true">
+                    <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  </span>
+                </div>
+                <small id="dica-viajantes" class="visualmente-oculto">De 1 a 10 pessoas</small>
               </div>
             </div>
 
-            <div class="campo-mindora">
-              <label for="dias">Dias (1–14)</label>
-              <div class="input-box">
-                <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/>
-                  <path d="M8 2v4M16 2v4M3 9h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                </svg>
-                <input class="campo-limpo" id="dias" name="dias" type="number" required min="1" max="14" step="1" value="3"
-                       inputmode="numeric" aria-describedby="dica-dias">
-                <span class="status-bolinha" aria-hidden="true">
-                  <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </span>
+            <div class="inputs-bento-base">
+              <div class="campo-mindora campo-orcamento">
+                <label for="orcamento_brl">Orçamento total no destino (R$)</label>
+                <div class="input-box">
+                  <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                    <circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                  </svg>
+                  <input class="campo-limpo" id="orcamento_brl" name="orcamento_brl" type="number" required min="100" max="1000000"
+                         step="any" value="3600" inputmode="decimal" aria-describedby="dica-orcamento">
+                  <span class="status-bolinha" aria-hidden="true">
+                    <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  </span>
+                </div>
+                <div class="orcamento-controles">
+                  <input type="range" id="slider-orcamento" class="slider-orcamento" min="500" max="20000" step="100" value="3600" aria-label="Ajustar orçamento rapidamente">
+                  <div class="chips-sugestao" aria-label="Valores rápidos de orçamento">
+                    <button type="button" class="chip-sugestao" data-orcamento-rapido="2000" aria-pressed="false">R$ 2.000</button>
+                    <button type="button" class="chip-sugestao" data-orcamento-rapido="3600" aria-pressed="true">R$ 3.600</button>
+                    <button type="button" class="chip-sugestao" data-orcamento-rapido="5000" aria-pressed="false">R$ 5.000</button>
+                    <button type="button" class="chip-sugestao" data-orcamento-rapido="8000" aria-pressed="false">R$ 8.000</button>
+                  </div>
+                </div>
               </div>
-              <small id="dica-dias" class="visualmente-oculto">De 1 a 14 dias</small>
-            </div>
 
-            <div class="campo-mindora">
-              <label for="viajantes">Viajantes (1–10)</label>
-              <div class="input-box">
-                <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
-                  <path d="M2.5 19a6.5 6.5 0 0 1 13 0M16 7a3 3 0 0 1 0 6M17.5 19a5.5 5.5 0 0 0-3-4.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                </svg>
-                <input class="campo-limpo" id="viajantes" name="viajantes" type="number" required min="1" max="10" step="1" value="2"
-                       inputmode="numeric" aria-describedby="dica-viajantes">
-                <span class="status-bolinha" aria-hidden="true">
-                  <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </span>
-              </div>
-              <small id="dica-viajantes" class="visualmente-oculto">De 1 a 10 pessoas</small>
-            </div>
-
-            <div class="campo-mindora">
-              <label for="orcamento_brl">Orçamento total (R$)</label>
-              <div class="input-box">
-                <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
-                  <circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
-                </svg>
-                <input class="campo-limpo" id="orcamento_brl" name="orcamento_brl" type="number" required min="100" max="1000000"
-                       step="any" value="3000" inputmode="decimal" aria-describedby="dica-orcamento">
-                <span class="status-bolinha" aria-hidden="true">
-                  <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </span>
-              </div>
-            </div>
-
-            <div class="campo-mindora">
-              <label for="epoca">Época da viagem</label>
-              <div class="input-box">
-                <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
-                  <path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                </svg>
-                <input class="campo-limpo" id="epoca" name="epoca" type="text" required minlength="2" maxlength="40"
-                       placeholder="Ex.: julho, outono">
-                <span class="status-bolinha" aria-hidden="true">
-                  <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                </span>
+              <div class="campo-mindora campo-epoca">
+                <label for="epoca">Época da viagem</label>
+                <div class="input-box">
+                  <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                    <path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  </svg>
+                  <input class="campo-limpo" id="epoca" name="epoca" type="text" required minlength="2" maxlength="40"
+                         placeholder="Ex.: julho, outono">
+                  <button type="button" class="btn-limpar-campo" data-limpar="epoca" aria-label="Limpar época" hidden>
+                    <svg class="icone-16" viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                  <span class="status-bolinha" aria-hidden="true">
+                    <svg class="icone-status-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icone-status-erro" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  </span>
+                </div>
+                <div class="chips-sugestao" aria-label="Sugestões rápidas de época">
+                  <button type="button" class="chip-sugestao" data-epoca-rapida="verão" aria-pressed="false">Verão</button>
+                  <button type="button" class="chip-sugestao" data-epoca-rapida="outono" aria-pressed="false">Outono</button>
+                  <button type="button" class="chip-sugestao" data-epoca-rapida="inverno" aria-pressed="false">Inverno</button>
+                  <button type="button" class="chip-sugestao" data-epoca-rapida="primavera" aria-pressed="false">Primavera</button>
+                  <button type="button" class="chip-sugestao" data-epoca-rapida="feriado prolongado" aria-pressed="false">Feriado</button>
+                </div>
               </div>
             </div>
           </div>
@@ -269,15 +309,23 @@
                 </div>
               </fieldset>
 
-              <div class="campo-mindora">
-                <div class="rotulo-linha">
-                  <label for="observacoes">Observações <span class="dica">(opcional)</span></label>
-                  <small id="contador-obs" class="dica">0/300</small>
-                </div>
-                <div class="input-box">
-                  <textarea class="campo-limpo" id="observacoes" name="observacoes" rows="2" maxlength="300"
-                            aria-describedby="contador-obs"
-                            placeholder="Ex.: viajamos com criança, restrição alimentar ou preferência por passeios a pé"></textarea>
+              <div class="campo-mindora campo-obs">
+                <button type="button" id="toggle-observacoes" class="btn-terciario btn-toggle-obs" aria-expanded="false" aria-controls="caixa-observacoes">
+                  <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                  <span>Adicionar observações opcionais</span>
+                </button>
+                <div id="caixa-observacoes" class="caixa-observacoes" hidden>
+                  <div class="rotulo-linha">
+                    <label for="observacoes">Observações <span class="dica">(opcional)</span></label>
+                    <small id="contador-obs" class="dica">0/300</small>
+                  </div>
+                  <div class="input-box">
+                    <textarea class="campo-limpo" id="observacoes" name="observacoes" rows="2" maxlength="300"
+                              aria-describedby="contador-obs"
+                              placeholder="Ex.: viajamos com criança, restrição alimentar ou preferência por passeios a pé"></textarea>
+                  </div>
                 </div>
               </div>
             </div>
@@ -306,71 +354,22 @@
       </div>
     </section>
 
-    <!-- ==================== FAIXA DE 4 BENEFÍCIOS ==================== -->
-    <section id="como-funciona" class="pilares" aria-label="Vantagens para sua viagem">
-      <div class="pilar">
-        <span class="icone-badge-40 icone-primario" aria-hidden="true">
-          <svg class="icone-20" viewBox="0 0 24 24">
-            <rect x="4" y="3" width="16" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
-            <path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <strong>Orçamento Sob Controle</strong>
-        <span>Total do grupo, diária por pessoa e divisão por categoria</span>
-      </div>
-
-      <div class="pilar">
-        <span class="icone-badge-40 icone-primario" aria-hidden="true">
-          <svg class="icone-20" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/>
-            <path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <strong>No Seu Ritmo</strong>
-        <span>Programação adaptada para viagens tranquilas ou intensas</span>
-      </div>
-
-      <div class="pilar">
-        <span class="icone-badge-40 icone-contorno" aria-hidden="true">
-          <svg class="icone-20" viewBox="0 0 24 24">
-            <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <strong>Agrupado por Região</strong>
-        <span>Atrações próximas no mesmo dia para render melhor</span>
-      </div>
-
-      <div class="pilar">
-        <span class="icone-badge-40 icone-contorno" aria-hidden="true">
-          <svg class="icone-20" viewBox="0 0 24 24">
-            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <strong>Pronto para Levar</strong>
-        <span>Compartilhe com o grupo, salve em PDF ou abra no mapa</span>
-      </div>
-    </section>
-
     <!-- ==================== DESTINOS POPULARES ==================== -->
     <section id="destinos-populares" class="secao-destinos" aria-labelledby="titulo-destinos">
       <div class="destinos-intro">
-        <span class="badge-tag badge-new">Sugestões Prontas</span>
         <h2 id="titulo-destinos" class="titulo-secao">Destinos<br>Populares</h2>
         <p>Sem ideia por onde começar? Toque em um destino ao lado para preencher o formulário e carregar um roteiro realista na hora.</p>
-        <a class="btn btn-escuro" href="#planejador">
-          <span>Personalizar destino</span>
-        </a>
       </div>
 
       <div class="destinos-cards">
         <button type="button" class="card-destino"
-                data-destino="Lisboa, Portugal" data-dias="4" data-viajantes="2"
-                data-orcamento="4800" data-epoca="outubro (outono)"
+                data-destino="Lisboa, Portugal" data-dias="3" data-viajantes="2"
+                data-orcamento="3600" data-epoca="outubro (outono)"
                 data-interesses="cultura,historia,gastronomia" data-ritmo="moderado"
                 data-obs="Queremos andar no Elétrico 28 e provar pastéis de nata.">
           <img src="/destino-lisboa.svg" alt="" class="card-destino-img">
           <span class="card-destino-topo">
-            <span class="card-destino-badge">4 dias · R$ 4.800</span>
+            <span class="card-destino-badge">3 dias · R$ 3.600</span>
           </span>
           <span class="card-destino-glass">
             <span class="card-destino-info">
@@ -384,13 +383,13 @@
         </button>
 
         <button type="button" class="card-destino"
-                data-destino="Chapada Diamantina, BA" data-dias="5" data-viajantes="2"
-                data-orcamento="3500" data-epoca="maio (estação seca)"
-                data-interesses="natureza,aventura,cultura" data-ritmo="intenso"
+                data-destino="Chapada Diamantina, BA" data-dias="3" data-viajantes="2"
+                data-orcamento="2800" data-epoca="maio (estação seca)"
+                data-interesses="natureza,aventura,cultura" data-ritmo="moderado"
                 data-obs="Base em Lençóis, foco em trilhas e cachoeiras clássicas.">
           <img src="/destino-chapada.svg" alt="" class="card-destino-img">
           <span class="card-destino-topo">
-            <span class="card-destino-badge">5 dias · R$ 3.500</span>
+            <span class="card-destino-badge">3 dias · R$ 2.800</span>
           </span>
           <span class="card-destino-glass">
             <span class="card-destino-info">
@@ -438,12 +437,9 @@
     </section>
 
     <!-- ==================== DÚVIDAS FREQUENTES DO VIAJANTE ==================== -->
-    <section id="duvidas" class="secao-faq cartao" aria-labelledby="titulo-faq">
+    <section id="duvidas" class="secao-faq" aria-labelledby="titulo-faq">
       <div class="faq-cabecalho">
-        <div>
-          <span class="badge-tag badge-premium">Tire suas Dúvidas</span>
-          <h2 id="titulo-faq" class="titulo-secao">Perguntas Frequentes</h2>
-        </div>
+        <h2 id="titulo-faq" class="titulo-secao">Perguntas Frequentes</h2>
         <p class="dica">Toque em uma pergunta para ver os detalhes.</p>
       </div>
 
@@ -500,7 +496,7 @@
           <small class="marca-sub">Planejador de Viagens</small>
         </span>
       </div>
-      <p class="rodape-nota">Voyage · Roteiros personalizados dia a dia para sua próxima viagem</p>
+      <p class="rodape-nota">Voyage · Roteiros personalizados dia a dia · Os preços são estimativas geradas por IA e podem variar — confira valores reais antes de reservar.</p>
     </div>
   </footer>
 
@@ -534,11 +530,6 @@
     </a>
   </nav>
 
-  <div class="aviso-fixo" role="note">
-    <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 3L2.5 20h19L12 3zm0 6v5m0 3h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <span>Os preços são <strong>estimativas</strong> geradas por IA e podem variar. Confira valores reais antes de reservar.</span>
-  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

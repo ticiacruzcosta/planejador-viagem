@@ -12,6 +12,8 @@ const TEMPO_LIMITE_MS = 120_000;
 const VERSAO_ESTADO = 2;
 const CHAVE_STORAGE = "voyage_ia_estado_v2";
 const CHAVE_LEGADA_V1 = "voyage_ia_ultimo_roteiro_v1";
+const CHAVE_HISTORICO = "voyage_ia_historico_v1";
+const MAX_HISTORICO = 4;
 
 const VERSAO_TEMA = 1;
 const CHAVE_TEMA = "voyage_ia_tema_v1";
@@ -51,23 +53,159 @@ const botao = document.getElementById("botao-gerar");
 const botaoExemplo = document.getElementById("botao-exemplo");
 const botaoHeroDemo = document.getElementById("botao-hero-demo");
 const cartoesDestino = Array.from(document.querySelectorAll(".card-destino"));
+const atalhosRapidos = Array.from(document.querySelectorAll(".chip-atalho"));
 const toggleTema = document.getElementById("toggle-tema");
 const textoBotao = botao.querySelector(".botao-texto");
 const caixaErro = document.getElementById("erro");
 const resultado = document.getElementById("resultado");
 const observacoes = document.getElementById("observacoes");
 const contadorObs = document.getElementById("contador-obs");
+const toggleObservacoes = document.getElementById("toggle-observacoes");
+const caixaObservacoes = document.getElementById("caixa-observacoes");
+const sliderOrcamento = document.getElementById("slider-orcamento");
 const resumoDiaria = document.getElementById("resumo-diaria");
+const barraRecentes = document.getElementById("barra-recentes");
+const listaRecentes = document.getElementById("lista-recentes");
+const toastEl = document.getElementById("toast");
 
 let emAndamento = false;
 let ultimoRoteiro = null;
 let atividadesExcluidas = new Set();
 let bagagemMarcada = new Set();
+let bagagemExtra = [];
+let timerToast = null;
 const cacheExemplos = new Map();
+
+function mostrarToast(mensagem) {
+  if (!toastEl) return;
+  if (timerToast) clearTimeout(timerToast);
+  toastEl.textContent = mensagem;
+  toastEl.hidden = false;
+  timerToast = setTimeout(() => {
+    toastEl.hidden = true;
+  }, 2600);
+}
 
 observacoes.addEventListener("input", () => {
   contadorObs.textContent = `${observacoes.value.length}/300`;
 });
+
+function definirObservacoesAbertas(aberta) {
+  if (!toggleObservacoes || !caixaObservacoes) return;
+  caixaObservacoes.hidden = !aberta;
+  toggleObservacoes.setAttribute("aria-expanded", String(aberta));
+  const rotulo = toggleObservacoes.querySelector("span");
+  if (rotulo) {
+    rotulo.textContent = aberta ? "Ocultar observações opcionais" : "Adicionar observações opcionais";
+  }
+}
+
+if (toggleObservacoes && caixaObservacoes) {
+  toggleObservacoes.addEventListener("click", () => {
+    const abrir = caixaObservacoes.hidden;
+    definirObservacoesAbertas(abrir);
+    if (abrir) observacoes.focus();
+  });
+}
+
+function sincronizarBotoesLimpar() {
+  for (const btn of document.querySelectorAll(".btn-limpar-campo")) {
+    const campo = document.getElementById(btn.dataset.limpar || "");
+    if (campo) {
+      btn.hidden = campo.value.trim().length === 0;
+    }
+  }
+}
+
+for (const btn of document.querySelectorAll(".btn-limpar-campo")) {
+  const campo = document.getElementById(btn.dataset.limpar || "");
+  if (!campo) continue;
+  campo.addEventListener("input", sincronizarBotoesLimpar);
+  btn.addEventListener("click", () => {
+    campo.value = "";
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+    campo.focus();
+  });
+}
+
+for (const btn of document.querySelectorAll(".btn-stepper")) {
+  btn.addEventListener("click", () => {
+    const campo = document.getElementById(btn.dataset.stepper || "");
+    if (!campo) return;
+    const passo = Number(btn.dataset.passo) || 1;
+    const min = Number(campo.min) || 1;
+    const max = Number(campo.max) || 99;
+    const atual = Number(campo.value) || min;
+    const proximo = Math.min(max, Math.max(min, atual + passo));
+    campo.value = String(proximo);
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function sincronizarSliderOrcamento(valor) {
+  if (!sliderOrcamento) return;
+  const num = Number(valor);
+  if (!Number.isFinite(num)) return;
+  const min = Number(sliderOrcamento.min) || 500;
+  const max = Number(sliderOrcamento.max) || 20000;
+  sliderOrcamento.value = String(Math.min(max, Math.max(min, Math.round(num))));
+}
+
+function sincronizarChipsAtivos() {
+  const valOrc = Number(document.getElementById("orcamento_brl")?.value || 0);
+  for (const chip of document.querySelectorAll("[data-orcamento-rapido]")) {
+    const ativo = Number(chip.dataset.orcamentoRapido) === valOrc;
+    chip.setAttribute("aria-pressed", String(ativo));
+  }
+
+  const valEpoca = (document.getElementById("epoca")?.value || "").trim().toLowerCase();
+  for (const chip of document.querySelectorAll("[data-epoca-rapida]")) {
+    const alvo = (chip.dataset.epocaRapida || "").toLowerCase();
+    const ativo = Boolean(alvo && valEpoca && (valEpoca === alvo || valEpoca.includes(alvo)));
+    chip.setAttribute("aria-pressed", String(ativo));
+  }
+
+  const valDestino = (document.getElementById("destino")?.value || "").trim().toLowerCase();
+  for (const atalho of atalhosRapidos) {
+    const chave = (atalho.dataset.exemploChave || "").toLowerCase();
+    const ativo = Boolean(chave && valDestino.includes(chave));
+    atalho.setAttribute("aria-pressed", String(ativo));
+  }
+}
+
+const inputOrcamento = document.getElementById("orcamento_brl");
+if (sliderOrcamento && inputOrcamento) {
+  sliderOrcamento.addEventListener("input", () => {
+    inputOrcamento.value = sliderOrcamento.value;
+    inputOrcamento.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  inputOrcamento.addEventListener("input", () => {
+    sincronizarSliderOrcamento(inputOrcamento.value);
+    sincronizarChipsAtivos();
+  });
+}
+
+for (const chip of document.querySelectorAll("[data-orcamento-rapido]")) {
+  chip.addEventListener("click", () => {
+    if (!inputOrcamento) return;
+    inputOrcamento.value = chip.dataset.orcamentoRapido || "3600";
+    inputOrcamento.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+for (const chip of document.querySelectorAll("[data-epoca-rapida]")) {
+  chip.addEventListener("click", () => {
+    const epocaInput = document.getElementById("epoca");
+    if (!epocaInput) return;
+    epocaInput.value = chip.dataset.epocaRapida || "";
+    epocaInput.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+for (const idSync of ["destino", "epoca"]) {
+  const elCampo = document.getElementById(idSync);
+  if (elCampo) elCampo.addEventListener("input", sincronizarChipsAtivos);
+}
 
 /* ------------------------------------------------------------------ */
 /* Proteção contra sobreposição do teclado virtual no celular           */
@@ -258,6 +396,9 @@ function preencherFormulario(pedido) {
   document.getElementById("epoca").value = pedido.epoca || "";
   observacoes.value = pedido.observacoes || "";
   contadorObs.textContent = `${observacoes.value.length}/300`;
+  definirObservacoesAbertas(observacoes.value.trim().length > 0);
+  sincronizarSliderOrcamento(pedido.orcamento_brl || 3000);
+  sincronizarBotoesLimpar();
 
   const escolhidos = new Set(pedido.interesses || []);
   for (const check of form.querySelectorAll('input[name="interesses"]')) {
@@ -268,6 +409,7 @@ function preencherFormulario(pedido) {
   }
   atualizarResumoDiaria();
   atualizarChecksDosCampos();
+  sincronizarChipsAtivos();
 }
 
 /* ------------------------------------------------------------------ */
@@ -302,36 +444,103 @@ function normalizarPacoteParaV2(brutoObj) {
     dados,
     atividadesExcluidas: Array.isArray(brutoObj.atividadesExcluidas) ? brutoObj.atividadesExcluidas : [],
     bagagemMarcada: Array.isArray(brutoObj.bagagemMarcada) ? brutoObj.bagagemMarcada : [],
+    bagagemExtra: Array.isArray(brutoObj.bagagemExtra)
+      ? brutoObj.bagagemExtra.filter((x) => typeof x === "string" && x.trim().length > 0).slice(0, 20)
+      : [],
   };
+}
+
+function assinaturaHistorico(pedido) {
+  return `${String(pedido.destino || "").toLowerCase().trim()}|${pedido.dias}|${Math.round(Number(pedido.orcamento_brl) || 0)}`;
+}
+
+function lerHistoricoSalvo() {
+  try {
+    const bruto = localStorage.getItem(CHAVE_HISTORICO);
+    if (!bruto) return [];
+    const lista = JSON.parse(bruto);
+    if (!Array.isArray(lista)) return [];
+    return lista.map(normalizarPacoteParaV2).filter(Boolean).slice(0, MAX_HISTORICO);
+  } catch {
+    return [];
+  }
+}
+
+function atualizarBarraRecentes() {
+  if (!barraRecentes || !listaRecentes) return;
+  const historico = lerHistoricoSalvo();
+  if (!historico.length) {
+    barraRecentes.hidden = true;
+    listaRecentes.replaceChildren();
+    return;
+  }
+
+  const chaveAtual = ultimoRoteiro ? assinaturaHistorico(ultimoRoteiro.pedido) : "";
+  const botoes = historico.map((item) => {
+    const nomeCurto = item.pedido.destino.split(",")[0].trim().slice(0, 22);
+    const ehAtual = assinaturaHistorico(item.pedido) === chaveAtual;
+    const btn = el("button", {
+      classe: "chip-recente",
+      texto: `${nomeCurto} · ${item.pedido.dias}d`,
+      attrs: {
+        type: "button",
+        "aria-current": ehAtual ? "true" : "false",
+        title: `Abrir roteiro salvo de ${item.pedido.destino}`,
+      },
+    });
+    btn.addEventListener("click", () => {
+      if (emAndamento) return;
+      ultimoRoteiro = { pedido: item.pedido, dados: item.dados };
+      atividadesExcluidas = new Set(item.atividadesExcluidas);
+      bagagemMarcada = new Set(item.bagagemMarcada);
+      bagagemExtra = [...item.bagagemExtra];
+      preencherFormulario(item.pedido);
+      salvarNoNavegador();
+      renderizarResultado(item.pedido, item.dados);
+      mostrarToast(`Roteiro de ${nomeCurto} carregado`);
+    });
+    return btn;
+  });
+
+  listaRecentes.replaceChildren(...botoes);
+  barraRecentes.hidden = false;
 }
 
 function salvarNoNavegador() {
   if (!ultimoRoteiro) return;
+  const registro = {
+    versao: VERSAO_ESTADO,
+    salvoEm: Date.now(),
+    pedido: ultimoRoteiro.pedido,
+    dados: ultimoRoteiro.dados,
+    atividadesExcluidas: Array.from(atividadesExcluidas),
+    bagagemMarcada: Array.from(bagagemMarcada),
+    bagagemExtra: [...bagagemExtra],
+  };
   try {
-    const registro = {
-      versao: VERSAO_ESTADO,
-      salvoEm: Date.now(),
-      pedido: ultimoRoteiro.pedido,
-      dados: ultimoRoteiro.dados,
-      atividadesExcluidas: Array.from(atividadesExcluidas),
-      bagagemMarcada: Array.from(bagagemMarcada),
-    };
     localStorage.setItem(CHAVE_STORAGE, JSON.stringify(registro));
+    const chave = assinaturaHistorico(registro.pedido);
+    const anteriores = lerHistoricoSalvo().filter((x) => assinaturaHistorico(x.pedido) !== chave);
+    const novoHistorico = [registro, ...anteriores].slice(0, MAX_HISTORICO);
+    localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(novoHistorico));
   } catch {
     /* modo privado ou cota esgotada */
   }
+  atualizarBarraRecentes();
 }
 
 function limparDoNavegador() {
   ultimoRoteiro = null;
   atividadesExcluidas = new Set();
   bagagemMarcada = new Set();
+  bagagemExtra = [];
   try {
     localStorage.removeItem(CHAVE_STORAGE);
     localStorage.removeItem(CHAVE_LEGADA_V1);
   } catch {
     /* ignora */
   }
+  atualizarBarraRecentes();
 }
 
 function restaurarDoNavegador() {
@@ -354,10 +563,14 @@ function restaurarDoNavegador() {
       }
     }
 
-    if (!migrado) return;
+    if (!migrado) {
+      atualizarBarraRecentes();
+      return;
+    }
     ultimoRoteiro = { pedido: migrado.pedido, dados: migrado.dados };
     atividadesExcluidas = new Set(migrado.atividadesExcluidas);
     bagagemMarcada = new Set(migrado.bagagemMarcada);
+    bagagemExtra = [...migrado.bagagemExtra];
     salvarNoNavegador();
     preencherFormulario(migrado.pedido);
     renderizarResultado(migrado.pedido, migrado.dados, { rolar: false });
@@ -377,6 +590,9 @@ function definirOcupado(ocupado, modo = "ia") {
   if (botaoHeroDemo) botaoHeroDemo.disabled = ocupado;
   for (const card of cartoesDestino) {
     card.disabled = ocupado;
+  }
+  for (const atalho of atalhosRapidos) {
+    atalho.disabled = ocupado;
   }
 
   const gerandoIA = ocupado && modo === "ia";
@@ -452,6 +668,7 @@ function normalizarChaveExemplo(texto) {
 function aplicarPacoteExemplo(pacote) {
   atividadesExcluidas = new Set();
   bagagemMarcada = new Set();
+  bagagemExtra = [];
   ultimoRoteiro = { pedido: pacote.pedido, dados: pacote.dados };
   preencherFormulario(pacote.pedido);
   salvarNoNavegador();
@@ -497,6 +714,11 @@ if (botaoExemplo) {
 }
 if (botaoHeroDemo) {
   botaoHeroDemo.addEventListener("click", () => carregarRoteiroDeExemplo("lisboa"));
+}
+for (const atalho of atalhosRapidos) {
+  atalho.addEventListener("click", () => {
+    carregarRoteiroDeExemplo(atalho.dataset.exemploChave || "lisboa");
+  });
 }
 
 for (const card of cartoesDestino) {
@@ -695,9 +917,11 @@ form.addEventListener("submit", async (evento) => {
     const dados = await resposta.json();
     atividadesExcluidas = new Set();
     bagagemMarcada = new Set();
+    bagagemExtra = [];
     ultimoRoteiro = { pedido, dados };
     salvarNoNavegador();
     renderizarResultado(pedido, dados);
+    mostrarToast("Roteiro gerado e orçamento auditado!");
   } catch (erro) {
     if (backupAnterior) {
       renderizarResultado(backupAnterior.pedido, backupAnterior.dados, { rolar: false });
@@ -788,6 +1012,7 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(textoMd);
         botaoCompartilhar.textContent = "Copiado";
+        mostrarToast("Roteiro copiado para compartilhar");
       }
     } catch (erro) {
       if (!erro || erro.name !== "AbortError") {
@@ -801,45 +1026,52 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
     }
   });
 
-  const botaoCopiar = el("button", {
-    classe: "btn btn-contorno btn-pequeno",
-    texto: "Copiar texto",
-    attrs: { type: "button" },
+  const menuMais = el("details", { classe: "menu-mais" }, [
+    el("summary", { classe: "btn btn-contorno btn-pequeno", texto: "Mais ▾" }),
+    el("div", { classe: "menu-mais-lista" }, [
+      el("button", { classe: "menu-mais-item", texto: "Imprimir / PDF", attrs: { type: "button", "data-acao-mais": "imprimir" } }),
+      el("button", { classe: "menu-mais-item", texto: "Copiar texto", attrs: { type: "button", "data-acao-mais": "copiar" } }),
+      el("button", { classe: "menu-mais-item perigo", texto: "Limpar roteiro", attrs: { type: "button", "data-acao-mais": "limpar" } }),
+    ]),
+  ]);
+
+  const btnMaisImprimir = menuMais.querySelector('[data-acao-mais="imprimir"]');
+  const btnMaisCopiar = menuMais.querySelector('[data-acao-mais="copiar"]');
+  const btnMaisLimpar = menuMais.querySelector('[data-acao-mais="limpar"]');
+
+  btnMaisImprimir.addEventListener("click", () => {
+    menuMais.open = false;
+    window.print();
   });
-  botaoCopiar.addEventListener("click", async () => {
-    if (!ultimoRoteiro || !navigator.clipboard || botaoCopiar.disabled) return;
-    botaoCopiar.disabled = true;
+
+  btnMaisCopiar.addEventListener("click", async () => {
+    menuMais.open = false;
+    if (!ultimoRoteiro || !navigator.clipboard) return;
     try {
       await navigator.clipboard.writeText(gerarMarkdown(ultimoRoteiro));
-      botaoCopiar.textContent = "Copiado";
-      setTimeout(() => {
-        botaoCopiar.textContent = "Copiar texto";
-        botaoCopiar.disabled = false;
-      }, 1800);
+      mostrarToast("Texto do roteiro copiado!");
     } catch {
-      botaoCopiar.textContent = "Falha ao copiar";
-      setTimeout(() => {
-        botaoCopiar.textContent = "Copiar texto";
-        botaoCopiar.disabled = false;
-      }, 1800);
+      mostrarToast("Não foi possível copiar agora");
     }
   });
 
-  const botaoImprimir = el("button", {
-    classe: "btn btn-contorno btn-pequeno",
-    texto: "Imprimir / PDF",
-    attrs: { type: "button" },
-  });
-  botaoImprimir.addEventListener("click", () => window.print());
-
-  const botaoLimpar = el("button", {
-    classe: "btn btn-contorno btn-pequeno",
-    texto: "Limpar",
-    attrs: { type: "button" },
-  });
-  botaoLimpar.addEventListener("click", () => {
+  btnMaisLimpar.addEventListener("click", () => {
+    menuMais.open = false;
     limparDoNavegador();
     renderizarEstadoVazio();
+    mostrarToast("Visualização do roteiro limpa");
+  });
+
+  const botaoEditar = el("button", {
+    classe: "btn btn-contorno btn-pequeno",
+    texto: "Editar viagem",
+    attrs: { type: "button" },
+  });
+  botaoEditar.addEventListener("click", () => {
+    const destinoInput = document.getElementById("destino");
+    const secaoForm = document.getElementById("planejador");
+    if (secaoForm) secaoForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (destinoInput) setTimeout(() => destinoInput.focus(), 250);
   });
 
   const botaoBaixar = el("button", {
@@ -859,7 +1091,7 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
             el("span", { classe: "badge-tag badge-popular", texto: rotuloTelemetria(dados) }),
           ]),
         ]),
-        el("div", { classe: "acoes-roteiro" }, [botaoCompartilhar, botaoCopiar, botaoImprimir, botaoLimpar, botaoBaixar]),
+        el("div", { classe: "acoes-roteiro" }, [botaoBaixar, botaoCompartilhar, botaoEditar, menuMais]),
       ]),
       el("p", { texto: roteiro.resumo }),
     ])
@@ -883,16 +1115,15 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
     blocos.push(criarFiltroDeDias(roteiro.dias));
   }
 
-  roteiro.dias.forEach((dia) => {
-    blocos.push(
-      cartaoDia(dia, roteiro.destino, () => {
-        salvarNoNavegador();
-        containerOrcamento.replaceChildren(painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro)));
-      })
-    );
-  });
+  const blocosDias = roteiro.dias.map((dia) =>
+    cartaoDia(dia, roteiro.destino, () => {
+      salvarNoNavegador();
+      containerOrcamento.replaceChildren(painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro)));
+    })
+  );
+  blocos.push(el("section", { classe: "cartao cartao-dias", attrs: { "aria-label": "Programação dia a dia" } }, blocosDias));
 
-  if (bagagem.length) {
+  if (bagagem.length || bagagemExtra.length) {
     blocos.push(cartaoBagagem(bagagem));
   }
 
@@ -913,6 +1144,8 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
 
 function criarFiltroDeDias(dias) {
   const botoes = [];
+  let todosRecolhidos = false;
+
   const selecionar = (alvoNumero) => {
     for (const b of botoes) {
       b.setAttribute("aria-pressed", String(b.dataset.dia === String(alvoNumero)));
@@ -941,7 +1174,30 @@ function criarFiltroDeDias(dias) {
     botoes.push(btn);
   }
 
-  return el("nav", { classe: "filtro-dias", attrs: { "aria-label": "Filtrar por dia do roteiro" } }, botoes);
+  const btnRecolher = el("button", {
+    classe: "btn-recolher-dias",
+    texto: "Recolher dias",
+    attrs: { type: "button", "aria-expanded": "true" },
+  });
+  btnRecolher.addEventListener("click", () => {
+    todosRecolhidos = !todosRecolhidos;
+    btnRecolher.setAttribute("aria-expanded", String(!todosRecolhidos));
+    btnRecolher.textContent = todosRecolhidos ? "Expandir dias" : "Recolher dias";
+    for (const cartao of resultado.querySelectorAll("[data-cartao-dia]")) {
+      const corpo = cartao.querySelector(".dia-corpo");
+      const gatilho = cartao.querySelector(".btn-toggle-dia");
+      if (corpo) corpo.hidden = todosRecolhidos;
+      if (gatilho) {
+        gatilho.setAttribute("aria-expanded", String(!todosRecolhidos));
+        gatilho.textContent = todosRecolhidos ? "Expandir" : "Recolher";
+      }
+    }
+  });
+
+  return el("nav", { classe: "filtro-dias", attrs: { "aria-label": "Filtrar por dia do roteiro" } }, [
+    el("div", { classe: "filtro-dias-lista" }, botoes),
+    btnRecolher,
+  ]);
 }
 
 function metrica(rotulo, valor, classeValor = "") {
@@ -977,14 +1233,43 @@ function painelOrcamento(orc) {
     ? `Simulação ativa: ${atividadesExcluidas.size} atividade(s) removida(s) do cálculo.`
     : "Dica: desmarque atividades nos dias abaixo para simular quanto você economiza no orçamento.";
 
+  let botaoRestaurar = null;
+  if (atividadesExcluidas.size > 0) {
+    botaoRestaurar = el("button", {
+      classe: "btn-restaurar-atividades",
+      texto: "Restaurar todas as atividades",
+      attrs: { type: "button" },
+    });
+    botaoRestaurar.addEventListener("click", () => {
+      atividadesExcluidas = new Set();
+      salvarNoNavegador();
+      if (ultimoRoteiro) {
+        renderizarResultado(ultimoRoteiro.pedido, ultimoRoteiro.dados, { rolar: false });
+      }
+    });
+  }
+
   return el("article", { classe: "cartao", attrs: { "aria-labelledby": "titulo-orcamento" } }, [
-    el("h3", { texto: "Painel de orçamento", attrs: { id: "titulo-orcamento" } }),
+    el("div", { classe: "orcamento-topo" }, [
+      el("h3", { texto: "Painel de orçamento", attrs: { id: "titulo-orcamento" } }),
+      botaoRestaurar,
+    ]),
     el("p", { classe: "dica", texto: notaSimulador }),
-    el("div", { classe: "metricas" }, [
-      metrica("Total estimado", brl(orc.total_brl)),
-      metrica("Seu orçamento", brl(orc.orcamento_brl)),
-      metrica(sobrou ? "Sobra" : "Acima do orçamento", brl(Math.abs(orc.diferenca_brl)), sobrou ? "valor-ok" : "valor-alerta"),
-      metrica("Por pessoa/dia", brl(orc.por_pessoa_dia_brl)),
+    el("div", { classe: "orcamento-destaque" }, [
+      el("div", { classe: "orcamento-principal" }, [
+        el("span", { classe: "orcamento-total-valor", texto: brl(orc.total_brl) }),
+        el("span", { classe: "orcamento-teto-texto", texto: `de ${brl(orc.orcamento_brl)} planejados` }),
+      ]),
+      el("div", { classe: "orcamento-apoio" }, [
+        el("span", {}, [
+          document.createTextNode(sobrou ? "Sobra: " : "Acima: "),
+          el("strong", { classe: sobrou ? "valor-ok" : "valor-alerta", texto: brl(Math.abs(orc.diferenca_brl)) }),
+        ]),
+        el("span", {}, [
+          document.createTextNode("Por pessoa/dia: "),
+          el("strong", { texto: brl(orc.por_pessoa_dia_brl) }),
+        ]),
+      ]),
     ]),
     el("div", { classe: "uso" }, [
       el("div", { classe: "barra-topo" }, [
@@ -998,6 +1283,7 @@ function painelOrcamento(orc) {
     ]),
     el("h4", { texto: "Gasto por categoria" }),
     el("ul", { classe: "barras" }, barras),
+    el("p", { classe: "nota-estimativa", texto: "Valores são estimativas geradas por IA (sem passagens de ida e volta). Confira preços reais antes de reservar." }),
   ]);
 }
 
@@ -1029,7 +1315,24 @@ function cartaoDia(dia, destino, aoAlterarSimulacao) {
     ? periodos
     : [el("p", { classe: "dica", texto: "Nenhuma atividade programada para este dia." })];
 
-  return el("article", { classe: "cartao", attrs: { "data-cartao-dia": String(dia.numero) } }, [
+  const corpoDia = el("div", { classe: "dia-corpo" }, [
+    ...conteudoPeriodos,
+    dia.dica_do_dia ? el("p", { classe: "dica-dia", texto: `Dica do dia: ${dia.dica_do_dia}` }) : null,
+  ].filter(Boolean));
+
+  const btnToggleDia = el("button", {
+    classe: "btn-toggle-dia",
+    texto: "Recolher",
+    attrs: { type: "button", "aria-expanded": "true", "aria-label": `Recolher ou expandir o Dia ${dia.numero}` },
+  });
+  btnToggleDia.addEventListener("click", () => {
+    const ocultar = !corpoDia.hidden;
+    corpoDia.hidden = ocultar;
+    btnToggleDia.setAttribute("aria-expanded", String(!ocultar));
+    btnToggleDia.textContent = ocultar ? "Expandir" : "Recolher";
+  });
+
+  return el("article", { classe: "dia-bloco", attrs: { "data-cartao-dia": String(dia.numero) } }, [
     el("div", { classe: "dia-cabecalho" }, [
       el("div", {}, [
         el("span", { classe: "dia-numero", texto: `Dia ${dia.numero}` }),
@@ -1038,11 +1341,11 @@ function cartaoDia(dia, destino, aoAlterarSimulacao) {
       el("div", { classe: "dia-totais" }, [
         el("span", { classe: "dia-hospedagem", texto: `Hospedagem: ${brl(dia.hospedagem_brl)}` }),
         spanSubtotal,
+        btnToggleDia,
       ]),
     ]),
-    ...conteudoPeriodos,
-    dia.dica_do_dia ? el("p", { classe: "dica-dia", texto: `Dica do dia: ${dia.dica_do_dia}` }) : null,
-  ].filter(Boolean));
+    corpoDia,
+  ]);
 }
 
 function itemAtividade(atividade, destino, chave, aoMudar) {
@@ -1094,30 +1397,160 @@ function itemAtividade(atividade, destino, chave, aoMudar) {
   return li;
 }
 
-function cartaoBagagem(itens) {
-  return el("article", { classe: "cartao" }, [
-    el("h3", { texto: "O que levar na mala" }),
-    el("p", { classe: "dica", texto: "Sugestões práticas para o clima da época escolhida e o estilo da sua viagem." }),
-    el(
+function obterListaCompletaBagagem(itensBase) {
+  const vistos = new Set();
+  const todos = [];
+  for (const texto of itensBase || []) {
+    const limpo = String(texto || "").trim();
+    if (limpo && !vistos.has(limpo.toLowerCase())) {
+      vistos.add(limpo.toLowerCase());
+      todos.push({ texto: limpo, extra: false });
+    }
+  }
+  for (const texto of bagagemExtra) {
+    const limpo = String(texto || "").trim();
+    if (limpo && !vistos.has(limpo.toLowerCase())) {
+      vistos.add(limpo.toLowerCase());
+      todos.push({ texto: limpo, extra: true });
+    }
+  }
+  return todos;
+}
+
+function cartaoBagagem(itensBase) {
+  const container = el("article", { classe: "cartao" });
+
+  const renderizarConteudoBagagem = () => {
+    const todos = obterListaCompletaBagagem(itensBase);
+    const total = todos.length;
+    const prontos = todos.filter((i) => bagagemMarcada.has(i.texto)).length;
+    const pct = total > 0 ? Math.round((prontos / total) * 100) : 0;
+
+    const seloProgresso = el("span", {
+      classe: "badge-tag badge-premium",
+      texto: `${prontos} de ${total} itens prontos (${pct}%)`,
+    });
+
+    const barraPreenchimento = el("div", { classe: "uso-preenchimento" });
+    barraPreenchimento.style.width = `${pct}%`;
+
+    const barraTrilho = el(
+      "div",
+      {
+        classe: "uso-trilho bagagem-progresso",
+        attrs: {
+          role: "progressbar",
+          "aria-label": "Progresso da mala",
+          "aria-valuemin": "0",
+          "aria-valuemax": "100",
+          "aria-valuenow": String(pct),
+        },
+      },
+      [barraPreenchimento]
+    );
+
+    const atualizarProgressoVisual = () => {
+      const listaAtual = obterListaCompletaBagagem(itensBase);
+      const qtdTotal = listaAtual.length;
+      const qtdProntos = listaAtual.filter((i) => bagagemMarcada.has(i.texto)).length;
+      const novoPct = qtdTotal > 0 ? Math.round((qtdProntos / qtdTotal) * 100) : 0;
+      seloProgresso.textContent = `${qtdProntos} de ${qtdTotal} itens prontos (${novoPct}%)`;
+      barraPreenchimento.style.width = `${novoPct}%`;
+      barraTrilho.setAttribute("aria-valuenow", String(novoPct));
+    };
+
+    const listaUl = el(
       "ul",
       { classe: "grid-bagagem" },
-      itens.map((texto) => {
+      todos.map(({ texto, extra }) => {
         const input = el("input", { attrs: { type: "checkbox" } });
         input.checked = bagagemMarcada.has(texto);
         input.addEventListener("change", () => {
           if (input.checked) bagagemMarcada.add(texto);
           else bagagemMarcada.delete(texto);
           salvarNoNavegador();
+          atualizarProgressoVisual();
         });
-        return el("li", {}, [
-          el("label", { classe: "item-bagagem" }, [
-            input,
-            el("span", { texto }),
-          ]),
+
+        let btnRemover = null;
+        if (extra) {
+          btnRemover = el("button", {
+            classe: "btn-remover-bagagem",
+            texto: "✕",
+            attrs: { type: "button", "aria-label": `Remover ${texto} da mala`, title: "Remover item" },
+          });
+          btnRemover.addEventListener("click", () => {
+            bagagemExtra = bagagemExtra.filter((x) => x !== texto);
+            bagagemMarcada.delete(texto);
+            salvarNoNavegador();
+            renderizarConteudoBagagem();
+          });
+        }
+
+        return el("li", { classe: "linha-bagagem" }, [
+          el("label", { classe: "item-bagagem" }, [input, el("span", { texto })]),
+          btnRemover,
         ]);
       })
-    ),
-  ]);
+    );
+
+    const campoNovoItem = el("input", {
+      classe: "campo-limpo",
+      attrs: {
+        type: "text",
+        maxlength: "60",
+        placeholder: "Adicionar item próprio na mala (ex.: adaptador, remédio)...",
+        "aria-label": "Novo item para a mala",
+      },
+    });
+    const btnAdicionar = el("button", {
+      classe: "btn btn-contorno btn-pequeno",
+      texto: "+ Adicionar item",
+      attrs: { type: "button" },
+    });
+
+    const adicionarItemExtra = () => {
+      const limpo = campoNovoItem.value.replace(/[<>]/g, "").trim();
+      if (limpo.length < 2) return;
+      const jaExiste = obterListaCompletaBagagem(itensBase).some(
+        (i) => i.texto.toLowerCase() === limpo.toLowerCase()
+      );
+      if (jaExiste) {
+        mostrarToast("Esse item já está na sua lista");
+        return;
+      }
+      bagagemExtra.push(limpo);
+      bagagemMarcada.add(limpo);
+      salvarNoNavegador();
+      renderizarConteudoBagagem();
+      mostrarToast("Item adicionado à mala");
+    };
+
+    btnAdicionar.addEventListener("click", adicionarItemExtra);
+    campoNovoItem.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        adicionarItemExtra();
+      }
+    });
+
+    container.replaceChildren(
+      el("div", { classe: "bagagem-topo" }, [
+        el("h3", { texto: "O que levar na mala" }),
+        seloProgresso,
+      ]),
+      el("p", { classe: "dica", texto: "Sugestões práticas para o clima da época escolhida e o estilo da sua viagem." }),
+      barraTrilho,
+      listaUl,
+      el("div", { classe: "form-bagagem-extra" }, [
+        el("div", { classe: "input-box" }, [campoNovoItem]),
+        btnAdicionar,
+      ])
+    );
+  };
+
+  renderizarConteudoBagagem();
+  return container;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1167,11 +1600,12 @@ function gerarMarkdown({ pedido, dados }) {
     }
     if (dia.dica_do_dia) linhas.push(`> Dica do dia: ${dia.dica_do_dia}`, "");
   }
-  if (bagagem.length) {
+  const todosItensBagagem = obterListaCompletaBagagem(bagagem);
+  if (todosItensBagagem.length) {
     linhas.push(
       "## Checklist de bagagem",
       "",
-      ...bagagem.map((item) => `- [${bagagemMarcada.has(item) ? "x" : " "}] ${item}`),
+      ...todosItensBagagem.map(({ texto }) => `- [${bagagemMarcada.has(texto) ? "x" : " "}] ${texto}`),
       ""
     );
   }
@@ -1198,6 +1632,34 @@ function baixarMarkdown() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  mostrarToast("Download do roteiro iniciado");
 }
 
+/* ------------------------------------------------------------------ */
+/* Scroll-Spy para destacar a seção visível na navegação               */
+/* ------------------------------------------------------------------ */
+function configurarScrollSpy() {
+  if (typeof IntersectionObserver !== "function") return;
+  const linksNav = Array.from(document.querySelectorAll(".nav-links a, .bottom-nav-item"));
+  const secoesIds = ["como-funciona", "planejador", "destinos-populares", "resultado", "duvidas"];
+  const secoes = secoesIds.map((id) => document.getElementById(id)).filter(Boolean);
+  if (!secoes.length || !linksNav.length) return;
+
+  const observador = new IntersectionObserver(
+    (entradas) => {
+      const visivel = entradas.find((e) => e.isIntersecting);
+      if (!visivel || !visivel.target.id) return;
+      const alvoHref = `#${visivel.target.id}`;
+      for (const link of linksNav) {
+        link.classList.toggle("nav-ativo", link.getAttribute("href") === alvoHref);
+      }
+    },
+    { rootMargin: "-25% 0px -55% 0px", threshold: 0.05 }
+  );
+
+  for (const secao of secoes) observador.observe(secao);
+}
+
+sincronizarChipsAtivos();
+configurarScrollSpy();
 restaurarDoNavegador();
