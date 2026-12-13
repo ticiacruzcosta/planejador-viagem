@@ -65,12 +65,29 @@
           Informe destino, duração, grupo e orçamento. Receba em segundos um roteiro completo para manhã, tarde e noite com estimativa de gastos organizada por categoria.
         </p>
 
+        <form id="form-hero-rapido" class="hero-busca-rapida" aria-label="Início rápido por destino">
+          <svg class="input-icone" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+          <input id="hero-destino" class="campo-limpo" type="text" maxlength="80" autocomplete="off"
+                 placeholder="Para onde você quer ir? Ex.: Lisboa, Tóquio..." aria-label="Destino desejado">
+          <button type="submit" class="btn btn-escuro btn-hero-ir">
+            <span>Planejar</span>
+            <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </form>
+
         <div class="hero-acoes">
-          <a class="btn btn-escuro" href="#planejador">
-            <span>Planejar viagem</span>
+          <a class="btn btn-secundario btn-pequeno" href="#destinos-populares">
+            <span>Explorar destinos prontos</span>
           </a>
-          <a class="btn btn-secundario" href="#destinos-populares">
-            <span>Explorar destinos</span>
+          <a class="btn-terciario" href="#como-funciona">
+            <span>Como auditamos as contas</span>
+            <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </a>
         </div>
       </div>
@@ -431,7 +448,15 @@
         <div class="banner-chamada-texto">
           <span class="badge-tag badge-banner">Seu Roteiro Sob Medida</span>
           <h3 class="titulo-banner">Pronto para Decolar?</h3>
-          <p>Preencha os campos acima ou toque em <strong>“Ver roteiro de exemplo”</strong> para explorar a programação dia a dia, os gastos por categoria e a lista de bagagem.</p>
+          <p>Preencha os campos acima ou carregue um roteiro completo agora para explorar a programação dia a dia, o painel de orçamento e a lista de bagagem.</p>
+          <div class="banner-chamada-acoes">
+            <button type="button" id="botao-vazio-exemplo" class="btn btn-banner-claro">
+              <span>Ver exemplo de Lisboa agora</span>
+              <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     </section>

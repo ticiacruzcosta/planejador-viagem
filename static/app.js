@@ -49,9 +49,12 @@ function el(tag, opcoes = {}, filhos = []) {
 /* Referências da página e estado em memória                            */
 /* ------------------------------------------------------------------ */
 const form = document.getElementById("form-roteiro");
+const formHeroRapido = document.getElementById("form-hero-rapido");
+const heroDestinoInput = document.getElementById("hero-destino");
 const botao = document.getElementById("botao-gerar");
 const botaoExemplo = document.getElementById("botao-exemplo");
 const botaoHeroDemo = document.getElementById("botao-hero-demo");
+const botaoVazioExemplo = document.getElementById("botao-vazio-exemplo");
 const cartoesDestino = Array.from(document.querySelectorAll(".card-destino"));
 const atalhosRapidos = Array.from(document.querySelectorAll(".chip-atalho"));
 const toggleTema = document.getElementById("toggle-tema");
@@ -341,7 +344,36 @@ function atualizarChecksDosCampos() {
 
 for (const id of ["destino", "dias", "viajantes", "orcamento_brl", "epoca"]) {
   const input = document.getElementById(id);
-  if (input) input.addEventListener("input", atualizarChecksDosCampos);
+  if (input) {
+    const marcarTocado = () => {
+      const grupo = input.closest(".campo-mindora");
+      if (grupo) grupo.setAttribute("data-tocado", "true");
+      atualizarChecksDosCampos();
+    };
+    input.addEventListener("input", marcarTocado);
+    input.addEventListener("blur", marcarTocado);
+  }
+}
+
+if (formHeroRapido && heroDestinoInput) {
+  formHeroRapido.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const valor = heroDestinoInput.value.trim();
+    const campoDestino = document.getElementById("destino");
+    const campoEpoca = document.getElementById("epoca");
+    const secaoPlanejador = document.getElementById("planejador");
+    if (campoDestino && valor) {
+      campoDestino.value = valor;
+      campoDestino.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (secaoPlanejador) {
+      secaoPlanejador.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    setTimeout(() => {
+      if (valor && campoEpoca) campoEpoca.focus();
+      else if (campoDestino) campoDestino.focus();
+    }, 280);
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -641,6 +673,13 @@ function renderizarEsqueleto(diasPedidos = 3, mensagemStatus = "Montando seu rot
 }
 
 function renderizarEstadoVazio() {
+  const btnExemploVazio = el("button", {
+    classe: "btn btn-banner-claro",
+    texto: "Ver exemplo de Lisboa agora →",
+    attrs: { type: "button", id: "botao-vazio-exemplo" },
+  });
+  btnExemploVazio.addEventListener("click", () => carregarRoteiroDeExemplo("lisboa"));
+
   resultado.replaceChildren(
     el("h2", { classe: "visualmente-oculto", texto: "Resultado do Roteiro", attrs: { id: "titulo-resultado" } }),
     el("div", { classe: "banner-chamada", attrs: { id: "vazio" } }, [
@@ -648,8 +687,9 @@ function renderizarEstadoVazio() {
         el("span", { classe: "badge-tag badge-banner", texto: "Seu Roteiro Sob Medida" }),
         el("h3", { classe: "titulo-banner", texto: "Pronto para Decolar?" }),
         el("p", {
-          texto: "Preencha os campos acima ou toque em “Ver roteiro de exemplo” para explorar a programação dia a dia, os gastos por categoria e a lista de bagagem.",
+          texto: "Preencha os campos acima ou carregue um roteiro completo agora para explorar a programação dia a dia, o painel de orçamento e a lista de bagagem.",
         }),
+        el("div", { classe: "banner-chamada-acoes" }, [btnExemploVazio]),
       ]),
     ])
   );
@@ -714,6 +754,9 @@ if (botaoExemplo) {
 }
 if (botaoHeroDemo) {
   botaoHeroDemo.addEventListener("click", () => carregarRoteiroDeExemplo("lisboa"));
+}
+if (botaoVazioExemplo) {
+  botaoVazioExemplo.addEventListener("click", () => carregarRoteiroDeExemplo("lisboa"));
 }
 for (const atalho of atalhosRapidos) {
   atalho.addEventListener("click", () => {
@@ -1081,6 +1124,19 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
   });
   botaoBaixar.addEventListener("click", baixarMarkdown);
 
+  const totalOriginal = calcularOrcamentoTotalSemExclusoes(roteiro);
+  const orcInicial = calcularOrcamentoAtivo(pedido, roteiro);
+
+  const auditoria = el("details", { classe: "auditoria-servidor" }, [
+    el("summary", { texto: "✓ Roteiro auditado pelo servidor · ver detalhes técnicos" }),
+    el("ul", { classe: "auditoria-lista" }, [
+      el("li", { texto: `✓ ${roteiro.dias.length} dia(s) validados` }),
+      el("li", { texto: "✓ Totais e categorias recalculados em Python" }),
+      el("li", { texto: orcInicial.dentro_do_orcamento ? "✓ Dentro do teto informado" : "⚠ Acima do orçamento informado" }),
+      el("li", { texto: dados.corrigido ? "✓ Autocorreção aplicada pelo servidor" : "✓ Aprovado na primeira tentativa" }),
+    ]),
+  ]);
+
   blocos.push(
     el("article", { classe: "cartao" }, [
       el("div", { classe: "cabecalho-roteiro" }, [
@@ -1094,6 +1150,7 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
         el("div", { classe: "acoes-roteiro" }, [botaoBaixar, botaoCompartilhar, botaoEditar, menuMais]),
       ]),
       el("p", { texto: roteiro.resumo }),
+      auditoria,
     ])
   );
 
@@ -1107,7 +1164,7 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
   }
 
   const containerOrcamento = el("div", { attrs: { id: "container-orcamento" } }, [
-    painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro)),
+    painelOrcamento(orcInicial, totalOriginal),
   ]);
   blocos.push(containerOrcamento);
 
@@ -1118,7 +1175,7 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
   const blocosDias = roteiro.dias.map((dia) =>
     cartaoDia(dia, roteiro.destino, () => {
       salvarNoNavegador();
-      containerOrcamento.replaceChildren(painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro)));
+      containerOrcamento.replaceChildren(painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro), totalOriginal));
     })
   );
   blocos.push(el("section", { classe: "cartao cartao-dias", attrs: { "aria-label": "Programação dia a dia" } }, blocosDias));
@@ -1207,31 +1264,57 @@ function metrica(rotulo, valor, classeValor = "") {
   ]);
 }
 
-function painelOrcamento(orc) {
+function calcularOrcamentoTotalSemExclusoes(roteiro) {
+  let soma = 0;
+  for (const dia of roteiro.dias || []) {
+    soma += Number(dia.hospedagem_brl) || 0;
+    for (const a of dia.atividades || []) {
+      soma += Number(a.custo_brl) || 0;
+    }
+  }
+  return soma;
+}
+
+function painelOrcamento(orc, totalOriginal = orc.total_brl) {
   const sobrou = orc.diferenca_brl >= 0;
   const usado = Math.max(0, orc.percentual_usado);
+  const economia = Math.max(0, totalOriginal - orc.total_brl);
 
   const preenchimento = el("div", { classe: `uso-preenchimento${orc.dentro_do_orcamento ? "" : " estourou"}` });
   preenchimento.style.width = `${Math.min(usado, 100)}%`;
 
-  const maiorCategoria = Math.max(...Object.values(orc.por_categoria), 0);
-  const barras = Object.entries(ROTULOS_CATEGORIA).map(([chave, rotulo]) => {
+  const fatias = [];
+  const legendaItens = Object.entries(ROTULOS_CATEGORIA).map(([chave, rotulo]) => {
     const valor = orc.por_categoria[chave] || 0;
-    const barra = el("div", { classe: `barra-preenchimento cat-${chave}` });
-    barra.style.width = maiorCategoria > 0 ? `${(valor / maiorCategoria) * 100}%` : "0";
     const fatia = orc.total_brl > 0 ? Math.round((valor / orc.total_brl) * 100) : 0;
-    return el("li", {}, [
-      el("div", { classe: "barra-topo" }, [
+    if (valor > 0 && orc.total_brl > 0) {
+      const seg = el("div", {
+        classe: `seg-fatia seg-${chave}`,
+        attrs: { title: `${rotulo}: ${brl(valor)} (${fatia}%)` },
+      });
+      seg.style.width = `${(valor / orc.total_brl) * 100}%`;
+      fatias.push(seg);
+    }
+    return el("li", { classe: "legenda-item" }, [
+      el("span", { classe: "legenda-esq" }, [
+        el("span", { classe: `legenda-ponto seg-${chave}`, attrs: { "aria-hidden": "true" } }),
         el("span", { texto: rotulo }),
-        el("span", { texto: `${brl(valor)} (${fatia}%)` }),
       ]),
-      el("div", { classe: "barra-trilho", attrs: { "aria-hidden": "true" } }, [barra]),
+      el("span", { classe: "legenda-valor", texto: `${brl(valor)} · ${fatia}%` }),
     ]);
   });
 
   const notaSimulador = atividadesExcluidas.size > 0
-    ? `Simulação ativa: ${atividadesExcluidas.size} atividade(s) removida(s) do cálculo.`
+    ? `Simulação ativa: ${atividadesExcluidas.size} atividade(s) desmarcada(s) do cálculo.`
     : "Dica: desmarque atividades nos dias abaixo para simular quanto você economiza no orçamento.";
+
+  let seloEconomia = null;
+  if (atividadesExcluidas.size > 0 && economia > 0) {
+    seloEconomia = el("p", {
+      classe: "selo-economia",
+      texto: `✓ Você economizou ${brl(economia)} nesta simulação`,
+    });
+  }
 
   let botaoRestaurar = null;
   if (atividadesExcluidas.size > 0) {
@@ -1255,6 +1338,7 @@ function painelOrcamento(orc) {
       botaoRestaurar,
     ]),
     el("p", { classe: "dica", texto: notaSimulador }),
+    seloEconomia,
     el("div", { classe: "orcamento-destaque" }, [
       el("div", { classe: "orcamento-principal" }, [
         el("span", { classe: "orcamento-total-valor", texto: brl(orc.total_brl) }),
@@ -1281,10 +1365,37 @@ function painelOrcamento(orc) {
         attrs: { role: "progressbar", "aria-label": "Uso do orçamento", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.min(Math.round(usado), 100)) },
       }, [preenchimento]),
     ]),
-    el("h4", { texto: "Gasto por categoria" }),
-    el("ul", { classe: "barras" }, barras),
+    el("h4", { texto: "Distribuição por categoria" }),
+    el("div", { classe: "barra-segmentada", attrs: { "aria-hidden": "true" } }, fatias),
+    el("ul", { classe: "legenda-categorias" }, legendaItens),
     el("p", { classe: "nota-estimativa", texto: "Valores são estimativas geradas por IA (sem passagens de ida e volta). Confira preços reais antes de reservar." }),
-  ]);
+  ].filter(Boolean));
+}
+
+function criarIconePeriodo(periodo) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "13");
+  svg.setAttribute("height", "13");
+  svg.setAttribute("aria-hidden", "true");
+
+  const caminho = document.createElementNS(ns, "path");
+  caminho.setAttribute("fill", "none");
+  caminho.setAttribute("stroke", "currentColor");
+  caminho.setAttribute("stroke-width", "2");
+  caminho.setAttribute("stroke-linecap", "round");
+  caminho.setAttribute("stroke-linejoin", "round");
+
+  if (periodo === "manha") {
+    caminho.setAttribute("d", "M12 3v3M4.9 10.9l2.1 2.1M19.1 10.9l-2.1 2.1M3 18h18M7 18a5 5 0 0 1 10 0");
+  } else if (periodo === "tarde") {
+    caminho.setAttribute("d", "M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z");
+  } else {
+    caminho.setAttribute("d", "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z");
+  }
+  svg.appendChild(caminho);
+  return el("span", { classe: "periodo-icone", attrs: { "aria-hidden": "true" } }, [svg]);
 }
 
 function cartaoDia(dia, destino, aoAlterarSimulacao) {
@@ -1305,14 +1416,17 @@ function cartaoDia(dia, destino, aoAlterarSimulacao) {
       });
       if (!itens.length) return null;
       return el("section", { classe: "periodo" }, [
-        el("h4", { texto: ROTULOS_PERIODO[periodo] }),
+        el("div", { classe: "periodo-cabecalho" }, [
+          criarIconePeriodo(periodo),
+          el("h4", { texto: ROTULOS_PERIODO[periodo] }),
+        ]),
         el("ul", { classe: "atividades" }, itens),
       ]);
     })
     .filter(Boolean);
 
   const conteudoPeriodos = periodos.length
-    ? periodos
+    ? [el("div", { classe: "dia-timeline" }, periodos)]
     : [el("p", { classe: "dica", texto: "Nenhuma atividade programada para este dia." })];
 
   const corpoDia = el("div", { classe: "dia-corpo" }, [
