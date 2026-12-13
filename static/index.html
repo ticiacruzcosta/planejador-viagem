@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Planeje roteiros de viagem dia a dia com inteligência artificial e orçamento auditado no servidor.">
   <title>Voyage IA — Planejador de Viagem com IA</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css?v=4">
+  <script src="/app.js?v=4" defer></script>
 </head>
 <body>
   <a class="pular" href="#planejador">Pular para o planejador</a>
@@ -231,7 +231,6 @@
                   </span>
                 </div>
                 <div class="orcamento-controles">
-                  <input type="range" id="slider-orcamento" class="slider-orcamento" min="500" max="20000" step="100" value="3600" aria-label="Ajustar orçamento rapidamente">
                   <div class="chips-sugestao" aria-label="Valores rápidos de orçamento">
                     <button type="button" class="chip-sugestao" data-orcamento-rapido="2000" aria-pressed="false">R$ 2.000</button>
                     <button type="button" class="chip-sugestao" data-orcamento-rapido="3600" aria-pressed="true">R$ 3.600</button>
@@ -290,38 +289,22 @@
 
             <div class="dock-subgrid">
               <fieldset class="campo-grupo" id="ritmo">
-                <legend>Qual o ritmo da sua viagem?</legend>
-                <div class="mood-opcoes">
-                  <label class="mood-card">
+                <legend>Ritmo da viagem</legend>
+                <div class="ritmo-segmentado">
+                  <label class="ritmo-opcao">
                     <input type="radio" name="ritmo" value="tranquilo">
-                    <span class="mood-icone" aria-hidden="true">
-                      <svg class="icone-20" viewBox="0 0 24 24">
-                        <path d="M17 8C8 10 5.9 16.2 3.8 21.3M17 8c3-1 5-3 5-5-4 0-9.5 1.5-12.5 5.5S6 17 6 17s4.5 1 8.5-2S17 8 17 8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                      </svg>
-                    </span>
-                    <strong class="mood-titulo">Tranquilo</strong>
-                    <small class="dica">2–3 ativ./dia</small>
+                    <strong>Tranquilo</strong>
+                    <small>2–3/dia</small>
                   </label>
-                  <label class="mood-card">
+                  <label class="ritmo-opcao">
                     <input type="radio" name="ritmo" value="moderado" checked>
-                    <span class="mood-icone" aria-hidden="true">
-                      <svg class="icone-20" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/>
-                        <path d="M16.2 7.8l-2.6 6-6 2.6 2.6-6 6-2.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-                      </svg>
-                    </span>
-                    <strong class="mood-titulo">Moderado</strong>
-                    <small class="dica">3–4 ativ./dia</small>
+                    <strong>Moderado</strong>
+                    <small>3–4/dia</small>
                   </label>
-                  <label class="mood-card">
+                  <label class="ritmo-opcao">
                     <input type="radio" name="ritmo" value="intenso">
-                    <span class="mood-icone" aria-hidden="true">
-                      <svg class="icone-20" viewBox="0 0 24 24">
-                        <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-                      </svg>
-                    </span>
-                    <strong class="mood-titulo">Intenso</strong>
-                    <small class="dica">5–6 ativ./dia</small>
+                    <strong>Intenso</strong>
+                    <small>5–6/dia</small>
                   </label>
                 </div>
               </fieldset>

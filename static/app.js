@@ -177,14 +177,16 @@ function sincronizarChipsAtivos() {
 }
 
 const inputOrcamento = document.getElementById("orcamento_brl");
+if (inputOrcamento) {
+  inputOrcamento.addEventListener("input", () => {
+    sincronizarSliderOrcamento(inputOrcamento.value);
+    sincronizarChipsAtivos();
+  });
+}
 if (sliderOrcamento && inputOrcamento) {
   sliderOrcamento.addEventListener("input", () => {
     inputOrcamento.value = sliderOrcamento.value;
     inputOrcamento.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  inputOrcamento.addEventListener("input", () => {
-    sincronizarSliderOrcamento(inputOrcamento.value);
-    sincronizarChipsAtivos();
   });
 }
 

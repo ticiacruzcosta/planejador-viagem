@@ -905,27 +905,27 @@ input, textarea, fieldset, button {
 .btn-limpar-campo:active { transform: scale(0.92); }
 
 .btn-stepper {
-  width: var(--alvo-toque);
-  height: var(--alvo-toque);
-  min-width: var(--alvo-toque);
-  border: 1px solid var(--borda);
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  border: 0;
   border-radius: 50%;
-  background: var(--superficie);
-  color: var(--texto);
+  background: transparent;
+  color: var(--texto-suave);
   font: inherit;
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
 }
 .btn-stepper:hover {
-  border-color: var(--sage);
-  background: var(--selecao-fundo);
+  background: var(--borda);
+  color: var(--texto);
 }
 .btn-stepper:active { transform: scale(0.94); }
 .campo-central {
@@ -980,30 +980,30 @@ input, textarea, fieldset, button {
   margin-top: var(--s-1);
 }
 .chip-sugestao {
-  min-height: var(--alvo-toque);
+  min-height: 2.25rem;
   display: inline-flex;
   align-items: center;
   font: inherit;
   font-size: 0.8125rem;
-  font-weight: 600;
-  padding: var(--s-1) var(--s-3);
+  font-weight: 500;
+  padding: 0.25rem var(--s-3);
   border-radius: 999px;
   border: 1px solid var(--borda);
-  background: var(--campo-fundo);
+  background: transparent;
   color: var(--texto-suave);
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.1s;
 }
 .chip-sugestao:hover {
-  border-color: var(--sage);
+  border-color: var(--borda-forte);
   color: var(--texto);
-  background: var(--selecao-fundo);
+  background: var(--campo-fundo);
 }
 .chip-sugestao[aria-pressed="true"] {
-  border-color: var(--ok);
-  background: var(--ok-suave);
-  color: var(--ok);
-  font-weight: 700;
+  border-color: var(--marinho);
+  background: var(--marinho);
+  color: var(--branco);
+  font-weight: 600;
 }
 .chip-sugestao:active { transform: scale(0.96); }
 
@@ -1031,12 +1031,6 @@ input, textarea, fieldset, button {
   border-color: var(--laranja);
   box-shadow: 0 0 0 3px var(--anel-foco);
 }
-.campo-mindora[data-tocado="true"][data-valido="true"] .input-box {
-  border-color: var(--ok-borda);
-}
-.campo-mindora[data-tocado="true"][data-valido="true"] .input-icone {
-  color: var(--ok);
-}
 .campo-mindora:has([aria-invalid="true"]) .input-box {
   background: var(--erro-fundo);
   border-color: var(--coral-erro);
@@ -1045,7 +1039,7 @@ input, textarea, fieldset, button {
   color: var(--coral-erro);
 }
 
-/* Bolinha de status com SVGs limpos (aparece só após interação ou erro) */
+/* Indicador discreto apenas para erro de validação (sem excesso de ícones verdes) */
 .status-bolinha {
   width: 1.25rem;
   height: 1.25rem;
@@ -1064,13 +1058,6 @@ input, textarea, fieldset, button {
   height: 0.75rem;
   display: none;
 }
-.campo-mindora[data-tocado="true"][data-valido="true"] .status-bolinha {
-  opacity: 1;
-  transform: scale(1);
-  background: var(--ok-suave);
-  color: var(--ok);
-}
-.campo-mindora[data-tocado="true"][data-valido="true"] .icone-status-ok { display: block; }
 
 .campo-mindora:has([aria-invalid="true"]) .status-bolinha {
   opacity: 1;
@@ -1121,51 +1108,52 @@ fieldset[aria-invalid="true"] .opcoes {
   padding: var(--s-2);
 }
 
-/* Seleção de Ritmo (sem sombra de cartão aninhado, >= 44px, :active visível) */
-.mood-opcoes {
+/* Controle segmentado limpo para Ritmo da viagem (estilo editorial) */
+.ritmo-segmentado {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--s-2);
+  gap: var(--s-1);
+  padding: var(--s-1);
+  background: var(--campo-fundo);
+  border: 1px solid var(--borda);
+  border-radius: var(--r-16);
 }
 @media (max-width: 480px) {
-  .mood-opcoes { grid-template-columns: 1fr; }
+  .ritmo-segmentado { grid-template-columns: 1fr; }
 }
-.mood-card {
+.ritmo-opcao {
+  position: relative;
   min-height: var(--alvo-toque);
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
-  gap: var(--s-1);
-  padding: var(--s-3) var(--s-2);
-  border-radius: var(--r-16);
-  background: var(--campo-fundo);
-  border: 1.5px solid var(--borda);
+  justify-content: center;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-12);
   cursor: pointer;
-  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  color: var(--texto-suave);
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
-.mood-card input { position: absolute; opacity: 0; pointer-events: none; }
-.mood-icone {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
+.ritmo-opcao input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.ritmo-opcao strong { font-size: 0.875rem; font-weight: 600; color: inherit; }
+.ritmo-opcao small { font-size: 0.75rem; color: var(--texto-suave); font-weight: 400; }
+.ritmo-opcao:hover { color: var(--texto); }
+.ritmo-opcao:has(input:focus-visible) {
+  outline: 3px solid var(--laranja);
+  outline-offset: 2px;
+}
+.ritmo-opcao:has(input:checked) {
   background: var(--superficie);
   color: var(--texto);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  box-shadow: var(--shadow-soft);
 }
-.mood-titulo { font-size: 0.9375rem; }
-.mood-card:hover { border-color: var(--borda-forte); }
-.mood-card:active { transform: scale(0.97); }
-.mood-card:has(input:checked) {
-  border-color: var(--ok);
-  background: var(--selecao-fundo);
-}
-.mood-card:has(input:checked) .mood-icone {
-  background: var(--ok);
-  color: var(--branco);
-}
+.ritmo-opcao:has(input:checked) strong { font-weight: 700; }
 
 .dica { color: var(--texto-suave); font-size: 0.8125rem; font-weight: 400; } /* 13px */
 
@@ -1295,14 +1283,21 @@ fieldset[aria-invalid="true"] .opcoes {
   display: inline-flex;
   align-items: center;
   gap: var(--s-1);
+  font: inherit;
   font-weight: 600;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   padding: var(--s-2) var(--s-3);
-  color: var(--texto);
+  border: 0;
+  background: transparent;
+  color: var(--texto-suave);
   border-radius: var(--r-12);
-  transition: color 0.15s, transform 0.1s;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, transform 0.1s;
 }
-.btn-terciario:hover { color: var(--destaque-texto); }
+.btn-terciario:hover {
+  color: var(--texto);
+  background: var(--campo-fundo);
+}
 .btn-terciario:active { transform: scale(0.97); }
 
 .btn-nav { padding: var(--s-2) var(--s-4); font-size: 0.875rem; }
