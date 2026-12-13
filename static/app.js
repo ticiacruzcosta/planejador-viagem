@@ -1075,29 +1075,16 @@ function renderizarResultado(pedido, dados, opcoes = { rolar: true }) {
     el("summary", { classe: "btn btn-contorno btn-pequeno", texto: "Mais ▾" }),
     el("div", { classe: "menu-mais-lista" }, [
       el("button", { classe: "menu-mais-item", texto: "Imprimir / PDF", attrs: { type: "button", "data-acao-mais": "imprimir" } }),
-      el("button", { classe: "menu-mais-item", texto: "Copiar texto", attrs: { type: "button", "data-acao-mais": "copiar" } }),
       el("button", { classe: "menu-mais-item perigo", texto: "Limpar roteiro", attrs: { type: "button", "data-acao-mais": "limpar" } }),
     ]),
   ]);
 
   const btnMaisImprimir = menuMais.querySelector('[data-acao-mais="imprimir"]');
-  const btnMaisCopiar = menuMais.querySelector('[data-acao-mais="copiar"]');
   const btnMaisLimpar = menuMais.querySelector('[data-acao-mais="limpar"]');
 
   btnMaisImprimir.addEventListener("click", () => {
     menuMais.open = false;
     window.print();
-  });
-
-  btnMaisCopiar.addEventListener("click", async () => {
-    menuMais.open = false;
-    if (!ultimoRoteiro || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(gerarMarkdown(ultimoRoteiro));
-      mostrarToast("Texto do roteiro copiado!");
-    } catch {
-      mostrarToast("Não foi possível copiar agora");
-    }
   });
 
   btnMaisLimpar.addEventListener("click", () => {
@@ -1436,18 +1423,6 @@ function cartaoDia(dia, destino, aoAlterarSimulacao) {
     dia.dica_do_dia ? el("p", { classe: "dica-dia", texto: `Dica do dia: ${dia.dica_do_dia}` }) : null,
   ].filter(Boolean));
 
-  const btnToggleDia = el("button", {
-    classe: "btn-toggle-dia",
-    texto: "Recolher",
-    attrs: { type: "button", "aria-expanded": "true", "aria-label": `Recolher ou expandir o Dia ${dia.numero}` },
-  });
-  btnToggleDia.addEventListener("click", () => {
-    const ocultar = !corpoDia.hidden;
-    corpoDia.hidden = ocultar;
-    btnToggleDia.setAttribute("aria-expanded", String(!ocultar));
-    btnToggleDia.textContent = ocultar ? "Expandir" : "Recolher";
-  });
-
   return el("article", { classe: "dia-bloco", attrs: { "data-cartao-dia": String(dia.numero) } }, [
     el("div", { classe: "dia-cabecalho" }, [
       el("div", {}, [
@@ -1457,7 +1432,6 @@ function cartaoDia(dia, destino, aoAlterarSimulacao) {
       el("div", { classe: "dia-totais" }, [
         el("span", { classe: "dia-hospedagem", texto: `Hospedagem: ${brl(dia.hospedagem_brl)}` }),
         spanSubtotal,
-        btnToggleDia,
       ]),
     ]),
     corpoDia,
