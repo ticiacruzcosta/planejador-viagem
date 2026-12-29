@@ -13,7 +13,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 STATIC = RAIZ / "static"
 
 
-@pytest.mark.parametrize("caminho", ["/", "/api/saude", "/app.js"])
+@pytest.mark.parametrize("caminho", ["/", "/api/saude", "/js/main.js"])
 def test_cabecalhos_de_seguranca(caminho):
     resposta = criar_cliente_http(ClienteFalso()).get(caminho)
     csp = resposta.headers["content-security-policy"]
@@ -47,7 +47,7 @@ def test_chave_nunca_aparece_nos_arquivos_publicos():
 
 def test_chave_nao_e_servida_pelo_site():
     http = criar_cliente_http(ClienteFalso())
-    for caminho in ["/", "/app.js", "/style.css", "/api/saude", "/.env", "/../.env"]:
+    for caminho in ["/", "/js/main.js", "/style.css", "/api/saude", "/.env", "/../.env"]:
         assert CHAVE_FALSA not in http.get(caminho).text
 
 
@@ -58,8 +58,11 @@ def test_env_example_sem_segredo_e_env_no_gitignore():
 
 
 def test_frontend_nao_usa_innerhtml():
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "innerHTML" not in js and "outerHTML" not in js and "insertAdjacentHTML" not in js
+    arquivos_js = list(STATIC.rglob("*.js"))
+    assert arquivos_js, "Nenhum arquivo JS encontrado em static/"
+    for arquivo in arquivos_js:
+        js = arquivo.read_text(encoding="utf-8")
+        assert "innerHTML" not in js and "outerHTML" not in js and "insertAdjacentHTML" not in js, arquivo
 
 
 def test_html_sem_scripts_ou_estilos_inline():

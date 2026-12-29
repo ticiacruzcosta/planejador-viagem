@@ -1,0 +1,669 @@
+/* Renderização do roteiro, orçamento, filtro de dias, atividades e checklist de bagagem.
+ * 100% seguro contra XSS (apenas createElement + textContent).
+ */
+
+import { brl, el, mostrarToast, ROTULO_SELO, ROTULOS_CATEGORIA, ROTULOS_PERIODO } from "./dom.js";
+import { baixarMarkdown, gerarMarkdown } from "./export.js";
+import {
+  calcularOrcamentoAtivo,
+  calcularOrcamentoTotalSemExclusoes,
+  estado,
+  obterListaCompletaBagagem,
+  subtotalDoDia,
+} from "./state.js";
+
+function rotuloTelemetria(dados) {
+  const tempo = Number(dados.tempo_s) || 0;
+  if (tempo <= 0) return "Roteiro de inspiração";
+  return `Pronto em ${tempo.toLocaleString("pt-BR")}s`;
+}
+
+function urlGoogleMaps(nomeAtividade, destino) {
+  const busca = `${nomeAtividade} ${destino || ""}`.trim();
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busca)}`;
+}
+
+export function renderizarEsqueleto(
+  resultadoEl,
+  diasPedidos = 3,
+  mensagemStatus = "Montando seu roteiro dia a dia e conferindo o orçamento..."
+) {
+  const qtdDias = Math.min(Math.max(Number(diasPedidos) || 3, 1), 3);
+  const blocos = [
+    el("article", { classe: "cartao", attrs: { "aria-hidden": "true" } }, [
+      el("p", { classe: "esqueleto-status", texto: mensagemStatus }),
+      el("div", { classe: "esqueleto-linha esqueleto-titulo" }),
+      el("div", { classe: "esqueleto-linha esqueleto-subtitulo" }),
+      el("div", { classe: "esqueleto-linha esqueleto-curta" }),
+    ]),
+    el("article", { classe: "cartao", attrs: { "aria-hidden": "true" } }, [
+      el("div", { classe: "esqueleto-linha esqueleto-curta" }),
+      el("div", { classe: "metricas" }, [
+        el("div", { classe: "esqueleto-caixa" }),
+        el("div", { classe: "esqueleto-caixa" }),
+        el("div", { classe: "esqueleto-caixa" }),
+        el("div", { classe: "esqueleto-caixa" }),
+      ]),
+      el("div", { classe: "esqueleto-linha esqueleto-barra" }),
+      el("div", { classe: "esqueleto-linha esqueleto-barra" }),
+    ]),
+  ];
+
+  for (let i = 0; i < qtdDias; i += 1) {
+    blocos.push(
+      el("article", { classe: "cartao", attrs: { "aria-hidden": "true" } }, [
+        el("div", { classe: "esqueleto-linha esqueleto-titulo" }),
+        el("div", { classe: "esqueleto-linha esqueleto-subtitulo" }),
+        el("div", { classe: "esqueleto-linha esqueleto-subtitulo" }),
+      ])
+    );
+  }
+
+  resultadoEl.replaceChildren(
+    el("h2", { classe: "visualmente-oculto", texto: "Carregando roteiro" }),
+    ...blocos
+  );
+  resultadoEl.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+export function renderizarEstadoVazio(resultadoEl, aoCarregarExemplo) {
+  const btnExemploVazio = el("button", {
+    classe: "btn btn-banner-claro",
+    texto: "Ver exemplo de Lisboa agora →",
+    attrs: { type: "button", id: "botao-vazio-exemplo" },
+  });
+  btnExemploVazio.addEventListener("click", () => aoCarregarExemplo("lisboa"));
+
+  resultadoEl.replaceChildren(
+    el("h2", { classe: "visualmente-oculto", texto: "Resultado do Roteiro", attrs: { id: "titulo-resultado" } }),
+    el("div", { classe: "banner-chamada", attrs: { id: "vazio" } }, [
+      el("div", { classe: "banner-chamada-texto" }, [
+        el("span", { classe: "badge-tag badge-banner", texto: "Seu Roteiro Sob Medida" }),
+        el("h3", { classe: "titulo-banner", texto: "Pronto para Decolar?" }),
+        el("p", {
+          texto: "Preencha os campos acima ou carregue um roteiro completo agora para explorar a programação dia a dia, o painel de orçamento e a lista de bagagem.",
+        }),
+        el("div", { classe: "banner-chamada-acoes" }, [btnExemploVazio]),
+      ]),
+    ])
+  );
+}
+
+function criarFiltroDeDias(resultadoEl, dias) {
+  const botoes = [];
+  let todosRecolhidos = false;
+
+  const selecionar = (alvoNumero) => {
+    for (const b of botoes) {
+      b.setAttribute("aria-pressed", String(b.dataset.dia === String(alvoNumero)));
+    }
+    for (const cartao of resultadoEl.querySelectorAll("[data-cartao-dia]")) {
+      const mostrar = alvoNumero === "todos" || cartao.getAttribute("data-cartao-dia") === String(alvoNumero);
+      cartao.hidden = !mostrar;
+    }
+  };
+
+  const btnTodos = el("button", {
+    classe: "pilula-dia",
+    texto: `Todos os dias (${dias.length})`,
+    attrs: { type: "button", "aria-pressed": "true", "data-dia": "todos" },
+  });
+  btnTodos.addEventListener("click", () => selecionar("todos"));
+  botoes.push(btnTodos);
+
+  for (const dia of dias) {
+    const btn = el("button", {
+      classe: "pilula-dia",
+      texto: `Dia ${dia.numero}`,
+      attrs: { type: "button", "aria-pressed": "false", "data-dia": String(dia.numero) },
+    });
+    btn.addEventListener("click", () => selecionar(dia.numero));
+    botoes.push(btn);
+  }
+
+  const btnRecolher = el("button", {
+    classe: "btn-recolher-dias",
+    texto: "Recolher dias",
+    attrs: { type: "button", "aria-expanded": "true" },
+  });
+  btnRecolher.addEventListener("click", () => {
+    todosRecolhidos = !todosRecolhidos;
+    btnRecolher.setAttribute("aria-expanded", String(!todosRecolhidos));
+    btnRecolher.textContent = todosRecolhidos ? "Expandir dias" : "Recolher dias";
+    for (const cartao of resultadoEl.querySelectorAll("[data-cartao-dia]")) {
+      const corpo = cartao.querySelector(".dia-corpo");
+      const gatilho = cartao.querySelector(".btn-toggle-dia");
+      if (corpo) corpo.hidden = todosRecolhidos;
+      if (gatilho) {
+        gatilho.setAttribute("aria-expanded", String(!todosRecolhidos));
+        gatilho.textContent = todosRecolhidos ? "Expandir" : "Recolher";
+      }
+    }
+  });
+
+  return el("nav", { classe: "filtro-dias", attrs: { "aria-label": "Filtrar por dia do roteiro" } }, [
+    el("div", { classe: "filtro-dias-lista" }, botoes),
+    btnRecolher,
+  ]);
+}
+
+function painelOrcamento(orc, totalOriginal, aoRestaurar) {
+  const sobrou = orc.diferenca_brl >= 0;
+  const usado = Math.max(0, orc.percentual_usado);
+  const economia = Math.max(0, totalOriginal - orc.total_brl);
+
+  const preenchimento = el("div", { classe: `uso-preenchimento${orc.dentro_do_orcamento ? "" : " estourou"}` });
+  preenchimento.style.width = `${Math.min(usado, 100)}%`;
+
+  const fatias = [];
+  const legendaItens = Object.entries(ROTULOS_CATEGORIA).map(([chave, rotulo]) => {
+    const valor = orc.por_categoria[chave] || 0;
+    const fatia = orc.total_brl > 0 ? Math.round((valor / orc.total_brl) * 100) : 0;
+    if (valor > 0 && orc.total_brl > 0) {
+      const seg = el("div", {
+        classe: `seg-fatia seg-${chave}`,
+        attrs: { title: `${rotulo}: ${brl(valor)} (${fatia}%)` },
+      });
+      seg.style.width = `${(valor / orc.total_brl) * 100}%`;
+      fatias.push(seg);
+    }
+    return el("li", { classe: "legenda-item" }, [
+      el("span", { classe: "legenda-esq" }, [
+        el("span", { classe: `legenda-ponto seg-${chave}`, attrs: { "aria-hidden": "true" } }),
+        el("span", { texto: rotulo }),
+      ]),
+      el("span", { classe: "legenda-valor", texto: `${brl(valor)} · ${fatia}%` }),
+    ]);
+  });
+
+  const notaSimulador = estado.atividadesExcluidas.size > 0
+    ? `Simulação ativa: ${estado.atividadesExcluidas.size} atividade(s) desmarcada(s) do cálculo.`
+    : "Dica: desmarque atividades nos dias abaixo para simular quanto você economiza no orçamento.";
+
+  let seloEconomia = null;
+  if (estado.atividadesExcluidas.size > 0 && economia > 0) {
+    seloEconomia = el("p", {
+      classe: "selo-economia",
+      texto: `✓ Você economizou ${brl(economia)} nesta simulação`,
+    });
+  }
+
+  let botaoRestaurar = null;
+  if (estado.atividadesExcluidas.size > 0) {
+    botaoRestaurar = el("button", {
+      classe: "btn-restaurar-atividades",
+      texto: "Restaurar todas as atividades",
+      attrs: { type: "button" },
+    });
+    botaoRestaurar.addEventListener("click", aoRestaurar);
+  }
+
+  return el("article", { classe: "cartao", attrs: { "aria-labelledby": "titulo-orcamento" } }, [
+    el("div", { classe: "orcamento-topo" }, [
+      el("h3", { texto: "Painel de orçamento", attrs: { id: "titulo-orcamento" } }),
+      botaoRestaurar,
+    ]),
+    el("p", { classe: "dica", texto: notaSimulador }),
+    seloEconomia,
+    el("div", { classe: "orcamento-destaque" }, [
+      el("div", { classe: "orcamento-principal" }, [
+        el("span", { classe: "orcamento-total-valor", texto: brl(orc.total_brl) }),
+        el("span", { classe: "orcamento-teto-texto", texto: `de ${brl(orc.orcamento_brl)} planejados` }),
+      ]),
+      el("div", { classe: "orcamento-apoio" }, [
+        el("span", {}, [
+          document.createTextNode(sobrou ? "Sobra: " : "Acima: "),
+          el("strong", { classe: sobrou ? "valor-ok" : "valor-alerta", texto: brl(Math.abs(orc.diferenca_brl)) }),
+        ]),
+        el("span", {}, [
+          document.createTextNode("Por pessoa/dia: "),
+          el("strong", { texto: brl(orc.por_pessoa_dia_brl) }),
+        ]),
+      ]),
+    ]),
+    el("div", { classe: "uso" }, [
+      el("div", { classe: "barra-topo" }, [
+        el("span", { texto: "Uso do orçamento" }),
+        el("span", { texto: `${orc.percentual_usado.toLocaleString("pt-BR")}%` }),
+      ]),
+      el("div", {
+        classe: "uso-trilho",
+        attrs: {
+          role: "progressbar",
+          "aria-label": "Uso do orçamento",
+          "aria-valuemin": "0",
+          "aria-valuemax": "100",
+          "aria-valuenow": String(Math.min(Math.round(usado), 100)),
+        },
+      }, [preenchimento]),
+    ]),
+    el("h4", { texto: "Distribuição por categoria" }),
+    el("div", { classe: "barra-segmentada", attrs: { "aria-hidden": "true" } }, fatias),
+    el("ul", { classe: "legenda-categorias" }, legendaItens),
+    el("p", { classe: "nota-estimativa", texto: "Valores são estimativas geradas por IA (sem passagens de ida e volta). Confira preços reais antes de reservar." }),
+  ].filter(Boolean));
+}
+
+function criarIconePeriodo(periodo) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "13");
+  svg.setAttribute("height", "13");
+  svg.setAttribute("aria-hidden", "true");
+
+  const caminho = document.createElementNS(ns, "path");
+  caminho.setAttribute("fill", "none");
+  caminho.setAttribute("stroke", "currentColor");
+  caminho.setAttribute("stroke-width", "2");
+  caminho.setAttribute("stroke-linecap", "round");
+  caminho.setAttribute("stroke-linejoin", "round");
+
+  if (periodo === "manha") {
+    caminho.setAttribute("d", "M12 3v3M4.9 10.9l2.1 2.1M19.1 10.9l-2.1 2.1M3 18h18M7 18a5 5 0 0 1 10 0");
+  } else if (periodo === "tarde") {
+    caminho.setAttribute("d", "M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z");
+  } else {
+    caminho.setAttribute("d", "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z");
+  }
+  svg.appendChild(caminho);
+  return el("span", { classe: "periodo-icone", attrs: { "aria-hidden": "true" } }, [svg]);
+}
+
+function itemAtividade(atividade, destino, chave, aoMudar) {
+  const ativa = !estado.atividadesExcluidas.has(chave);
+  const check = el("input", {
+    classe: "atividade-check",
+    attrs: { type: "checkbox", "aria-label": `Incluir ${atividade.nome} no orçamento` },
+  });
+  check.checked = ativa;
+
+  const mostrarMapa = atividade.categoria === "passeio" || atividade.categoria === "refeicao";
+  const linkMapa = mostrarMapa
+    ? el("a", {
+        classe: "link-mapa",
+        texto: "Ver no mapa",
+        attrs: {
+          href: urlGoogleMaps(atividade.nome, destino),
+          target: "_blank",
+          rel: "noopener noreferrer",
+          "aria-label": `Ver ${atividade.nome} no Google Maps`,
+        },
+      })
+    : null;
+
+  const li = el("li", { classe: `atividade${ativa ? "" : " desativada"}` }, [
+    el("label", { classe: "atividade-check-label" }, [
+      check,
+      el("span", { classe: "atividade-nome", texto: atividade.nome }),
+      el("span", { classe: `selo cat-${atividade.categoria}`, texto: ROTULO_SELO[atividade.categoria] || atividade.categoria }),
+    ]),
+    el("div", { classe: "atividade-direita" }, [
+      linkMapa,
+      el("span", { classe: "atividade-custo", texto: atividade.custo_brl > 0 ? brl(atividade.custo_brl) : "Grátis" }),
+    ]),
+    el("p", { classe: "atividade-descricao", texto: atividade.descricao }),
+  ]);
+
+  check.addEventListener("change", () => {
+    if (check.checked) {
+      estado.atividadesExcluidas.delete(chave);
+      li.classList.remove("desativada");
+    } else {
+      estado.atividadesExcluidas.add(chave);
+      li.classList.add("desativada");
+    }
+    if (aoMudar) aoMudar();
+  });
+
+  return li;
+}
+
+function cartaoDia(dia, destino, aoAlterarSimulacao) {
+  const spanSubtotal = el("span", { classe: "dia-subtotal", texto: `Total do dia: ${brl(subtotalDoDia(dia))}` });
+
+  const periodos = ["manha", "tarde", "noite"]
+    .map((periodo) => {
+      const itens = [];
+      (dia.atividades || []).forEach((atividade, idx) => {
+        if (atividade.periodo !== periodo) return;
+        const chave = `${dia.numero}-${idx}`;
+        itens.push(
+          itemAtividade(atividade, destino, chave, () => {
+            spanSubtotal.textContent = `Total do dia: ${brl(subtotalDoDia(dia))}`;
+            if (aoAlterarSimulacao) aoAlterarSimulacao();
+          })
+        );
+      });
+      if (!itens.length) return null;
+      return el("section", { classe: "periodo" }, [
+        el("div", { classe: "periodo-cabecalho" }, [
+          criarIconePeriodo(periodo),
+          el("h4", { texto: ROTULOS_PERIODO[periodo] }),
+        ]),
+        el("ul", { classe: "atividades" }, itens),
+      ]);
+    })
+    .filter(Boolean);
+
+  const conteudoPeriodos = periodos.length
+    ? [el("div", { classe: "dia-timeline" }, periodos)]
+    : [el("p", { classe: "dica", texto: "Nenhuma atividade programada para este dia." })];
+
+  const corpoDia = el("div", { classe: "dia-corpo" }, [
+    ...conteudoPeriodos,
+    dia.dica_do_dia ? el("p", { classe: "dica-dia", texto: `Dica do dia: ${dia.dica_do_dia}` }) : null,
+  ].filter(Boolean));
+
+  return el("article", { classe: "dia-bloco", attrs: { "data-cartao-dia": String(dia.numero) } }, [
+    el("div", { classe: "dia-cabecalho" }, [
+      el("div", {}, [
+        el("span", { classe: "dia-numero", texto: `Dia ${dia.numero}` }),
+        el("h3", { texto: dia.titulo }),
+      ]),
+      el("div", { classe: "dia-totais" }, [
+        el("span", { classe: "dia-hospedagem", texto: `Hospedagem: ${brl(dia.hospedagem_brl)}` }),
+        spanSubtotal,
+      ]),
+    ]),
+    corpoDia,
+  ]);
+}
+
+function cartaoBagagem(itensBase, aoSalvar) {
+  const container = el("article", { classe: "cartao" });
+
+  const renderizarConteudoBagagem = () => {
+    const todos = obterListaCompletaBagagem(itensBase);
+    const total = todos.length;
+    const prontos = todos.filter((i) => estado.bagagemMarcada.has(i.texto)).length;
+    const pct = total > 0 ? Math.round((prontos / total) * 100) : 0;
+
+    const seloProgresso = el("span", {
+      classe: "badge-tag badge-premium",
+      texto: `${prontos} de ${total} itens prontos (${pct}%)`,
+    });
+
+    const barraPreenchimento = el("div", { classe: "uso-preenchimento" });
+    barraPreenchimento.style.width = `${pct}%`;
+
+    const barraTrilho = el(
+      "div",
+      {
+        classe: "uso-trilho bagagem-progresso",
+        attrs: {
+          role: "progressbar",
+          "aria-label": "Progresso da mala",
+          "aria-valuemin": "0",
+          "aria-valuemax": "100",
+          "aria-valuenow": String(pct),
+        },
+      },
+      [barraPreenchimento]
+    );
+
+    const atualizarProgressoVisual = () => {
+      const listaAtual = obterListaCompletaBagagem(itensBase);
+      const qtdTotal = listaAtual.length;
+      const qtdProntos = listaAtual.filter((i) => estado.bagagemMarcada.has(i.texto)).length;
+      const novoPct = qtdTotal > 0 ? Math.round((qtdProntos / qtdTotal) * 100) : 0;
+      seloProgresso.textContent = `${qtdProntos} de ${qtdTotal} itens prontos (${novoPct}%)`;
+      barraPreenchimento.style.width = `${novoPct}%`;
+      barraTrilho.setAttribute("aria-valuenow", String(novoPct));
+    };
+
+    const listaUl = el(
+      "ul",
+      { classe: "grid-bagagem" },
+      todos.map(({ texto, extra }) => {
+        const input = el("input", { attrs: { type: "checkbox" } });
+        input.checked = estado.bagagemMarcada.has(texto);
+        input.addEventListener("change", () => {
+          if (input.checked) estado.bagagemMarcada.add(texto);
+          else estado.bagagemMarcada.delete(texto);
+          aoSalvar();
+          atualizarProgressoVisual();
+        });
+
+        let btnRemover = null;
+        if (extra) {
+          btnRemover = el("button", {
+            classe: "btn-remover-bagagem",
+            texto: "✕",
+            attrs: { type: "button", "aria-label": `Remover ${texto} da mala`, title: "Remover item" },
+          });
+          btnRemover.addEventListener("click", () => {
+            estado.bagagemExtra = estado.bagagemExtra.filter((x) => x !== texto);
+            estado.bagagemMarcada.delete(texto);
+            aoSalvar();
+            renderizarConteudoBagagem();
+          });
+        }
+
+        return el("li", { classe: "linha-bagagem" }, [
+          el("label", { classe: "item-bagagem" }, [input, el("span", { texto })]),
+          btnRemover,
+        ]);
+      })
+    );
+
+    const campoNovoItem = el("input", {
+      classe: "campo-limpo",
+      attrs: {
+        type: "text",
+        maxlength: "60",
+        placeholder: "Adicionar item próprio na mala (ex.: adaptador, remédio)...",
+        "aria-label": "Novo item para a mala",
+      },
+    });
+    const btnAdicionar = el("button", {
+      classe: "btn btn-contorno btn-pequeno",
+      texto: "+ Adicionar item",
+      attrs: { type: "button" },
+    });
+
+    const adicionarItemExtra = () => {
+      const limpo = campoNovoItem.value.replace(/[<>]/g, "").trim();
+      if (limpo.length < 2) return;
+      const jaExiste = obterListaCompletaBagagem(itensBase).some(
+        (i) => i.texto.toLowerCase() === limpo.toLowerCase()
+      );
+      if (jaExiste) {
+        mostrarToast("Esse item já está na sua lista");
+        return;
+      }
+      estado.bagagemExtra.push(limpo);
+      estado.bagagemMarcada.add(limpo);
+      aoSalvar();
+      renderizarConteudoBagagem();
+      mostrarToast("Item adicionado à mala");
+    };
+
+    btnAdicionar.addEventListener("click", adicionarItemExtra);
+    campoNovoItem.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        adicionarItemExtra();
+      }
+    });
+
+    container.replaceChildren(
+      el("div", { classe: "bagagem-topo" }, [
+        el("h3", { texto: "O que levar na mala" }),
+        seloProgresso,
+      ]),
+      el("p", { classe: "dica", texto: "Sugestões práticas para o clima da época escolhida e o estilo da sua viagem." }),
+      barraTrilho,
+      listaUl,
+      el("div", { classe: "form-bagagem-extra" }, [
+        el("div", { classe: "input-box" }, [campoNovoItem]),
+        btnAdicionar,
+      ])
+    );
+  };
+
+  renderizarConteudoBagagem();
+  return container;
+}
+
+export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoes = { rolar: true }) {
+  const { aoSalvar, aoLimpar } = callbacks;
+  const { roteiro, avisos = [], checklist_bagagem: bagagem = [] } = dados;
+  const blocos = [];
+
+  const botaoCompartilhar = el("button", {
+    classe: "btn btn-contorno btn-pequeno",
+    texto: "Compartilhar",
+    attrs: { type: "button" },
+  });
+  botaoCompartilhar.addEventListener("click", async () => {
+    if (!estado.ultimoRoteiro || botaoCompartilhar.disabled) return;
+    botaoCompartilhar.disabled = true;
+    const textoMd = gerarMarkdown(estado.ultimoRoteiro);
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: `Roteiro: ${roteiro.destino}`,
+          text: textoMd,
+        });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(textoMd);
+        botaoCompartilhar.textContent = "Copiado";
+        mostrarToast("Roteiro copiado para compartilhar");
+      }
+    } catch (erro) {
+      if (!erro || erro.name !== "AbortError") {
+        botaoCompartilhar.textContent = "Indisponível";
+      }
+    } finally {
+      setTimeout(() => {
+        botaoCompartilhar.textContent = "Compartilhar";
+        botaoCompartilhar.disabled = false;
+      }, 1600);
+    }
+  });
+
+  const menuMais = el("details", { classe: "menu-mais" }, [
+    el("summary", { classe: "btn btn-contorno btn-pequeno", texto: "Mais ▾" }),
+    el("div", { classe: "menu-mais-lista" }, [
+      el("button", { classe: "menu-mais-item", texto: "Imprimir / PDF", attrs: { type: "button", "data-acao-mais": "imprimir" } }),
+      el("button", { classe: "menu-mais-item perigo", texto: "Limpar roteiro", attrs: { type: "button", "data-acao-mais": "limpar" } }),
+    ]),
+  ]);
+
+  const btnMaisImprimir = menuMais.querySelector('[data-acao-mais="imprimir"]');
+  const btnMaisLimpar = menuMais.querySelector('[data-acao-mais="limpar"]');
+
+  btnMaisImprimir.addEventListener("click", () => {
+    menuMais.open = false;
+    window.print();
+  });
+
+  btnMaisLimpar.addEventListener("click", () => {
+    menuMais.open = false;
+    aoLimpar();
+  });
+
+  const botaoEditar = el("button", {
+    classe: "btn btn-contorno btn-pequeno",
+    texto: "Editar viagem",
+    attrs: { type: "button" },
+  });
+  botaoEditar.addEventListener("click", () => {
+    const destinoInput = document.getElementById("destino");
+    const secaoForm = document.getElementById("planejador");
+    if (secaoForm) secaoForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (destinoInput) setTimeout(() => destinoInput.focus(), 250);
+  });
+
+  const botaoBaixar = el("button", {
+    classe: "btn btn-escuro btn-pequeno",
+    texto: "Baixar roteiro",
+    attrs: { type: "button" },
+  });
+  botaoBaixar.addEventListener("click", baixarMarkdown);
+
+  const totalOriginal = calcularOrcamentoTotalSemExclusoes(roteiro);
+  const orcInicial = calcularOrcamentoAtivo(pedido, roteiro);
+
+  const restaurarAtividades = () => {
+    estado.atividadesExcluidas = new Set();
+    aoSalvar();
+    if (estado.ultimoRoteiro) {
+      renderizarResultado(resultadoEl, estado.ultimoRoteiro.pedido, estado.ultimoRoteiro.dados, callbacks, { rolar: false });
+    }
+  };
+
+  const auditoria = el("details", { classe: "auditoria-servidor" }, [
+    el("summary", { texto: "✓ Roteiro auditado pelo servidor · ver detalhes técnicos" }),
+    el("ul", { classe: "auditoria-lista" }, [
+      el("li", { texto: `✓ ${roteiro.dias.length} dia(s) validados` }),
+      el("li", { texto: "✓ Totais e categorias recalculados em Python" }),
+      el("li", { texto: orcInicial.dentro_do_orcamento ? "✓ Dentro do teto informado" : "⚠ Acima do orçamento informado" }),
+      el("li", { texto: dados.corrigido ? "✓ Autocorreção aplicada pelo servidor" : "✓ Aprovado na primeira tentativa" }),
+    ]),
+  ]);
+
+  blocos.push(
+    el("article", { classe: "cartao" }, [
+      el("div", { classe: "cabecalho-roteiro" }, [
+        el("div", {}, [
+          el("h2", { texto: `Roteiro: ${roteiro.destino}` }),
+          el("p", { texto: `${pedido.dias} dia(s) · ${pedido.viajantes} viajante(s) · ritmo ${pedido.ritmo} · ${pedido.epoca}` }),
+          el("div", { classe: "meta-telemetria" }, [
+            el("span", { classe: "badge-tag badge-popular", texto: rotuloTelemetria(dados) }),
+          ]),
+        ]),
+        el("div", { classe: "acoes-roteiro" }, [botaoBaixar, botaoCompartilhar, botaoEditar, menuMais]),
+      ]),
+      el("p", { texto: roteiro.resumo }),
+      auditoria,
+    ])
+  );
+
+  if (avisos.length) {
+    blocos.push(
+      el("div", { classe: "alerta alerta-aviso", attrs: { role: "status" } }, [
+        el("p", { texto: "Atenção: o roteiro não passou em todas as verificações automáticas." }),
+        el("ul", {}, avisos.map((a) => el("li", { texto: a }))),
+      ])
+    );
+  }
+
+  const containerOrcamento = el("div", { attrs: { id: "container-orcamento" } }, [
+    painelOrcamento(orcInicial, totalOriginal, restaurarAtividades),
+  ]);
+  blocos.push(containerOrcamento);
+
+  if (roteiro.dias.length > 1) {
+    blocos.push(criarFiltroDeDias(resultadoEl, roteiro.dias));
+  }
+
+  const blocosDias = roteiro.dias.map((dia) =>
+    cartaoDia(dia, roteiro.destino, () => {
+      aoSalvar();
+      containerOrcamento.replaceChildren(
+        painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro), totalOriginal, restaurarAtividades)
+      );
+    })
+  );
+  blocos.push(el("section", { classe: "cartao cartao-dias", attrs: { "aria-label": "Programação dia a dia" } }, blocosDias));
+
+  if (bagagem.length || estado.bagagemExtra.length) {
+    blocos.push(cartaoBagagem(bagagem, aoSalvar));
+  }
+
+  if (Array.isArray(roteiro.dicas_gerais) && roteiro.dicas_gerais.length) {
+    blocos.push(
+      el("article", { classe: "cartao" }, [
+        el("h3", { texto: "Dicas gerais" }),
+        el("ul", { classe: "lista-dicas" }, roteiro.dicas_gerais.map((d) => el("li", { texto: d }))),
+      ])
+    );
+  }
+
+  resultadoEl.replaceChildren(el("h2", { classe: "visualmente-oculto", texto: "Resultado" }), ...blocos);
+  if (opcoes.rolar) {
+    resultadoEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}

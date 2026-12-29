@@ -47,9 +47,9 @@ planejador-viagem-site/
 │   ├── limpeza.py       # limpeza dos textos livres
 │   ├── rate_limit.py    # limite por IP + limite diário global
 │   └── seguranca.py     # cabeçalhos de segurança e limite de tamanho do corpo
-├── static/              # index.html, style.css, app.js, favicon.svg
+├── static/              # index.html, style.css, js/ (ES Modules), fontes locais e fotos
 ├── tests/               # pytest com cliente de IA falso (não gasta a API)
-├── docs/                # GIF da demo
+├── docs/                # prévia visual da interface (preview.svg)
 ├── requirements.txt / requirements-dev.txt
 ├── render.yaml / .env.example / .gitignore / pytest.ini
 ```
@@ -131,30 +131,14 @@ Os testes usam um **cliente de IA falso** (`tests/conftest.py`): não chamam o G
 
 O modelo vem da variável `GEMINI_MODEL`. O padrão `gemini-3.5-flash-lite` aparecia com o selo **Stable** na [lista oficial de modelos](https://ai.google.dev/gemini-api/docs/models) em novembro de 2026. Os nomes mudam com frequência: **confira a lista antes de publicar** e veja se a sua chave tem acesso e cota para o modelo escolhido.
 
-## Deploy (Render ou Streamlit Community Cloud)
-
-O núcleo de engenharia em `app/` é desacoplado da interface, então o projeto oferece **duas formas de deploy gratuito**:
-
-### Opção 1 — Deploy no Streamlit Community Cloud (Mais rápido, 100% grátis e sem cartão)
-
-1. Acesse [share.streamlit.io](https://share.streamlit.io) e entre com sua conta do GitHub.
-2. Clique em **Create app**, escolha o repositório `ticiacruzcosta/planejador-viagem`, branch `main`, e em **Main file path** digite `streamlit_app.py`.
-3. (Opcional) Em **Advanced settings → Secrets**, adicione:
-   ```toml
-   GEMINI_API_KEY = "sua_chave_aqui"
-   GEMINI_MODEL = "gemini-3.5-flash-lite"
-   ```
-   *(Mesmo sem chave configurada, os botões de **Destinos Populares** e **Ver Roteiro de Exemplo** funcionam online!)*
-4. Clique em **Deploy!**.
-
-### Opção 2 — Deploy da aplicação completa (FastAPI + HTML/CSS/JS) no Render
+## Deploy no Render
 
 1. Suba o projeto para o GitHub (confira que o `.env` **não** foi junto: `git status`).
 2. No [Render](https://render.com), clique em **New → Blueprint** e escolha o repositório. O `render.yaml` já define o build, o start e o health check (`/api/saude`).
 3. O Render vai pedir o valor de `GEMINI_API_KEY`, que no arquivo está sem valor de propósito. Cole a chave **no painel**, nunca no código.
 4. Depois do deploy, cole o link no topo deste README.
 
-> No plano gratuito, o serviço "dorme" depois de um tempo sem acesso, e o primeiro pedido depois disso demora mais.
+> No plano gratuito, o serviço "dorme" depois de um tempo sem acesso, e o primeiro pedido depois disso demora mais. Mesmo sem chave configurada, os roteiros de demonstração (`/api/exemplo`) funcionam normalmente.
 
 ## Limitações
 

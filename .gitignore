@@ -1,19 +1,86 @@
-# Segredos: NUNCA vão para o Git
+# Segredos e variáveis de ambiente (NUNCA vão para o Git)
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.crt
+secrets.toml
+.streamlit/secrets.toml
 
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
 .venv/
 venv/
+ENV/
+env/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
+.coverage.*
 htmlcov/
+.tox/
+.nox/
+*.sqlite3
+*.db
 
-# Editores / sistema
+# Node.js / Frontend
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.npm
+.eslintcache
+.stylelintcache
+.parcel-cache/
+.next/
+out/
+.nuxt/
+.vite/
+.turbo/
+.svelte-kit/
+coverage/
+*.tsbuildinfo
+
+# Logs e arquivos temporários
+logs/
+*.log
+tmp/
+temp/
+
+# Editores / IDEs / Sistema Operacional
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+Desktop.ini

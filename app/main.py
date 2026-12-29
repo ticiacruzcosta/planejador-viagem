@@ -188,7 +188,7 @@ def criar_app(config: Config | None = None, cliente: ClienteIA | None = None) ->
         finally:
             em_andamento.pop(chave_voo, None)
 
-    # Por último: o site estático em "/" (index.html, style.css, app.js).
+    # Por último: o site estático em "/" (index.html, style.css, js/).
     app.mount("/", StaticFiles(directory=PASTA_STATIC, html=True), name="static")
     return app
 
