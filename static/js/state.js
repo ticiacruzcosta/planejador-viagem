@@ -2,6 +2,7 @@
 
 export const estado = {
   emAndamento: false,
+  servidorAcordadoEm: 0,
   ultimoRoteiro: null,
   atividadesExcluidas: new Set(),
   bagagemMarcada: new Set(),

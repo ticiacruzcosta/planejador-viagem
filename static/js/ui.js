@@ -248,11 +248,40 @@ export function criarControladorFormulario(refs) {
     return erros;
   };
 
-  const mostrarErro = (mensagem, itens = []) => {
-    caixaErro.replaceChildren(el("p", { texto: mensagem }));
-    if (itens.length) {
-      caixaErro.append(el("ul", {}, itens.map((t) => el("li", { texto: t }))));
+  const mostrarErro = (mensagem, itens = [], opcoes = {}) => {
+    const filhos = [];
+    if (opcoes.titulo) {
+      filhos.push(el("p", { classe: "alerta-titulo", texto: opcoes.titulo }));
     }
+    filhos.push(el("p", { classe: "alerta-mensagem", texto: mensagem }));
+    if (itens.length) {
+      filhos.push(el("ul", {}, itens.map((t) => el("li", { texto: t }))));
+    }
+
+    const botoesAcao = [];
+    if (typeof opcoes.aoTentarDeNovo === "function") {
+      const btnTentar = el("button", {
+        classe: "btn btn-escuro btn-pequeno btn-tentar-novamente",
+        texto: "Tentar de novo",
+        attrs: { type: "button" },
+      });
+      btnTentar.addEventListener("click", () => opcoes.aoTentarDeNovo());
+      botoesAcao.push(btnTentar);
+    }
+    if (opcoes.acaoSecundaria && typeof opcoes.acaoSecundaria.aoClicar === "function") {
+      const btnSecundario = el("button", {
+        classe: "btn btn-contorno btn-pequeno",
+        texto: opcoes.acaoSecundaria.rotulo,
+        attrs: { type: "button" },
+      });
+      btnSecundario.addEventListener("click", () => opcoes.acaoSecundaria.aoClicar());
+      botoesAcao.push(btnSecundario);
+    }
+    if (botoesAcao.length) {
+      filhos.push(el("div", { classe: "alerta-acoes" }, botoesAcao));
+    }
+
+    caixaErro.replaceChildren(...filhos);
     caixaErro.hidden = false;
     caixaErro.focus();
   };

@@ -2,9 +2,17 @@
 
 import {
   buscarExemplo,
+  garantirServidorAcordado,
+  gerarChaveIdempotencia,
+  interpretarErroExcecao,
   interpretarErroHttp,
+  JANELA_SERVIDOR_ACORDADO_MS,
+  lerCorpoJsonSeguro,
+  LIMIAR_IA_LENTA_MS,
+  MSG_ACORDANDO_SERVIDOR,
   normalizarChaveExemplo,
   solicitarRoteiro,
+  TEMPO_LIMITE_EXEMPLO_MS,
   TEMPO_LIMITE_MS,
 } from "./api.js";
 import { el, mostrarToast } from "./dom.js";
@@ -56,6 +64,18 @@ configurarTema(refs.toggleTema);
 configurarAcordeao();
 configurarScrollSpy();
 
+function servidorEstaQuente() {
+  return estado.servidorAcordadoEm > 0 && Date.now() - estado.servidorAcordadoEm < JANELA_SERVIDOR_ACORDADO_MS;
+}
+
+function marcarServidorAcordado() {
+  estado.servidorAcordadoEm = Date.now();
+}
+
+function invalidarServidorAcordado() {
+  estado.servidorAcordadoEm = 0;
+}
+
 function definirOcupado(ocupado, modo = "ia") {
   estado.emAndamento = ocupado;
   refs.botao.disabled = ocupado;
@@ -63,10 +83,25 @@ function definirOcupado(ocupado, modo = "ia") {
   for (const card of refs.cartoesDestino) card.disabled = ocupado;
   for (const atalho of refs.atalhosRapidos) atalho.disabled = ocupado;
 
-  const gerandoIA = ocupado && modo === "ia";
-  refs.botao.setAttribute("aria-busy", String(gerandoIA));
+  const ocupadoBotaoPrincipal = ocupado && (modo === "ia" || modo === "acordando");
+  refs.botao.setAttribute("aria-busy", String(ocupadoBotaoPrincipal));
   refs.resultado.setAttribute("aria-busy", String(ocupado));
-  textoBotao.textContent = gerandoIA ? "Gerando roteiro..." : "Gerar roteiro com IA";
+
+  if (ocupado && modo === "acordando") {
+    textoBotao.textContent = "Acordando servidor...";
+  } else if (ocupado && modo === "ia") {
+    textoBotao.textContent = "Gerando roteiro...";
+  } else {
+    textoBotao.textContent = "Gerar roteiro com IA";
+  }
+}
+
+function restaurarVisaoAnterior(backupAnterior) {
+  if (backupAnterior) {
+    exibirResultado(backupAnterior.pedido, backupAnterior.dados, { rolar: false });
+  } else {
+    renderizarEstadoVazio(refs.resultado, carregarRoteiroDeExemplo);
+  }
 }
 
 const callbacksResultado = {
@@ -130,6 +165,39 @@ function aplicarPacoteExemplo(pacote) {
   exibirResultado(pacote.pedido, pacote.dados);
 }
 
+async function acordarServidorComPainel(obterPainel, { atualizarBotao = true } = {}) {
+  const resultado = await garantirServidorAcordado({
+    aoAcordar: () => {
+      if (atualizarBotao) definirOcupado(true, "acordando");
+      const painel = obterPainel();
+      painel.atualizar({
+        mensagem: MSG_ACORDANDO_SERVIDOR,
+        detalhe:
+          "O servidor gratuito hiberna após um período sem acesso. Assim que acordar, vamos tentar de novo automaticamente.",
+        progresso: 8,
+        modo: "acordando",
+        textoProgresso: "Iniciando...",
+      });
+    },
+    aoProgresso: ({ porcentagem, segundos, tentativa }) => {
+      const painel = obterPainel();
+      const detalhe =
+        tentativa > 1
+          ? `Tentando conectar automaticamente (tentativa ${tentativa})... Assim que responder, continuamos seu pedido.`
+          : "O servidor gratuito hiberna após um período sem acesso. Assim que acordar, vamos tentar de novo automaticamente.";
+      painel.atualizar({
+        mensagem: MSG_ACORDANDO_SERVIDOR,
+        detalhe,
+        progresso: porcentagem,
+        modo: "acordando",
+        textoProgresso: `${segundos}s · ${porcentagem}%`,
+      });
+    },
+  });
+  marcarServidorAcordado();
+  return resultado;
+}
+
 async function carregarRoteiroDeExemplo(destinoPreferido = "") {
   if (estado.emAndamento) return;
   ctrlForm.esconderErro();
@@ -143,22 +211,217 @@ async function carregarRoteiroDeExemplo(destinoPreferido = "") {
     return;
   }
 
+  const backupAnterior = estado.ultimoRoteiro;
+  let painelProgresso = null;
+  const garantirPainel = () => {
+    if (!painelProgresso) {
+      painelProgresso = renderizarEsqueleto(refs.resultado, 3, {
+        mensagem: MSG_ACORDANDO_SERVIDOR,
+        detalhe: "Assim que o servidor responder, carregamos o roteiro de exemplo automaticamente.",
+        progresso: 8,
+        modo: "acordando",
+      });
+    }
+    return painelProgresso;
+  };
+
   definirOcupado(true, "exemplo");
+  let temporizador = null;
+
+  const tentarBuscarExemplo = async (jaRetentouAposAcordar = false) => {
+    const controle = new AbortController();
+    temporizador = setTimeout(() => controle.abort(), TEMPO_LIMITE_EXEMPLO_MS);
+
+    try {
+      const resposta = await buscarExemplo(chave, controle.signal);
+      if (!resposta.ok) {
+        const { ehJsonApi, corpo } = await lerCorpoJsonSeguro(resposta);
+        if ([502, 503, 504].includes(resposta.status) && !ehJsonApi && !jaRetentouAposAcordar) {
+          clearTimeout(temporizador);
+          invalidarServidorAcordado();
+          await acordarServidorComPainel(garantirPainel, { atualizarBotao: false });
+          garantirPainel().atualizar({
+            mensagem: "Servidor pronto! Carregando roteiro de exemplo...",
+            detalhe: "Tentando de novo automaticamente.",
+            progresso: null,
+            modo: "normal",
+            textoProgresso: "Conectado",
+          });
+          return tentarBuscarExemplo(true);
+        }
+        if (painelProgresso) restaurarVisaoAnterior(backupAnterior);
+        const erroTraduzido = await interpretarErroHttp(resposta, null, corpo);
+        ctrlForm.mostrarErro(erroTraduzido.mensagem, erroTraduzido.itens, {
+          titulo: erroTraduzido.titulo || "Não foi possível carregar o exemplo",
+          aoTentarDeNovo: () => carregarRoteiroDeExemplo(destinoPreferido),
+        });
+        return;
+      }
+
+      marcarServidorAcordado();
+      const pacote = await resposta.json();
+      if (pacoteEhValido(pacote)) {
+        estado.cacheExemplos.set(chave, pacote);
+        aplicarPacoteExemplo(pacote);
+      } else {
+        if (painelProgresso) restaurarVisaoAnterior(backupAnterior);
+        ctrlForm.mostrarErro("Não foi possível carregar o roteiro de exemplo agora.", [], {
+          titulo: "Resposta inesperada",
+          aoTentarDeNovo: () => carregarRoteiroDeExemplo(destinoPreferido),
+        });
+      }
+    } finally {
+      clearTimeout(temporizador);
+    }
+  };
+
   try {
-    const resposta = await buscarExemplo(chave);
-    if (!resposta.ok) {
-      ctrlForm.mostrarErro("Não foi possível carregar o roteiro de exemplo agora.");
-      return;
+    if (!servidorEstaQuente()) {
+      const { acordou } = await acordarServidorComPainel(garantirPainel, { atualizarBotao: false });
+      if (acordou && painelProgresso) {
+        painelProgresso.atualizar({
+          mensagem: "Servidor pronto! Carregando roteiro de exemplo...",
+          detalhe: "Tentando de novo automaticamente.",
+          progresso: null,
+          modo: "normal",
+          textoProgresso: "Conectado",
+        });
+      }
     }
-    const pacote = await resposta.json();
-    if (pacoteEhValido(pacote)) {
-      estado.cacheExemplos.set(chave, pacote);
-      aplicarPacoteExemplo(pacote);
-    } else {
-      ctrlForm.mostrarErro("Não foi possível carregar o roteiro de exemplo agora.");
+    await tentarBuscarExemplo(false);
+  } catch (erro) {
+    if (painelProgresso) restaurarVisaoAnterior(backupAnterior);
+    const erroTraduzido = interpretarErroExcecao(erro);
+    const mensagem =
+      erroTraduzido.tipo === "ia_lenta"
+        ? "O carregamento do exemplo demorou mais do que o esperado. Toque em “Tentar de novo”."
+        : erroTraduzido.mensagem;
+    ctrlForm.mostrarErro(mensagem, erroTraduzido.itens, {
+      titulo: erroTraduzido.titulo || "Falha ao carregar exemplo",
+      aoTentarDeNovo: () => carregarRoteiroDeExemplo(destinoPreferido),
+    });
+  } finally {
+    clearTimeout(temporizador);
+    definirOcupado(false);
+  }
+}
+
+async function executarGeracaoRoteiro(pedido) {
+  if (estado.emAndamento) return;
+
+  ctrlForm.esconderErro();
+  ctrlForm.limparMarcacoesDeErro();
+
+  const backupAnterior = estado.ultimoRoteiro;
+  definirOcupado(true, "ia");
+
+  const painelProgresso = renderizarEsqueleto(refs.resultado, pedido.dias, {
+    mensagem: "Montando seu roteiro dia a dia e conferindo o orçamento...",
+    detalhe: "Conectando ao servidor e preparando sua programação personalizada.",
+    progresso: null,
+    modo: "normal",
+  });
+
+  const chaveIdempotencia = gerarChaveIdempotencia(pedido);
+
+  const dispararPedidoIA = async (jaRetentouAposAcordar = false) => {
+    const controle = new AbortController();
+    const inicioChamadaIA = Date.now();
+    const temporizadorTimeout = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
+    let intervaloIaLenta = null;
+
+    const temporizadorIaLenta = setTimeout(() => {
+      const atualizarProgressoIaLenta = () => {
+        const decorridoMs = Date.now() - inicioChamadaIA;
+        const segundos = Math.floor(decorridoMs / 1000);
+        const porcentagem = Math.min(92, Math.max(25, Math.round((decorridoMs / TEMPO_LIMITE_MS) * 95)));
+        painelProgresso.atualizar({
+          mensagem: "A IA está demorando mais do que o normal para responder...",
+          detalhe:
+            "Roteiros mais longos ou horários de pico podem levar um pouco mais. Continuamos aguardando automaticamente.",
+          progresso: porcentagem,
+          modo: "ia-lenta",
+          textoProgresso: `${segundos}s · aguardando IA`,
+        });
+      };
+      atualizarProgressoIaLenta();
+      intervaloIaLenta = setInterval(atualizarProgressoIaLenta, 1000);
+    }, LIMIAR_IA_LENTA_MS);
+
+    try {
+      const resposta = await solicitarRoteiro(pedido, controle.signal, chaveIdempotencia);
+      if (!resposta.ok) {
+        const { ehJsonApi, corpo } = await lerCorpoJsonSeguro(resposta);
+        if ([502, 503, 504].includes(resposta.status) && !ehJsonApi && !jaRetentouAposAcordar) {
+          clearTimeout(temporizadorTimeout);
+          clearTimeout(temporizadorIaLenta);
+          clearInterval(intervaloIaLenta);
+          invalidarServidorAcordado();
+          await acordarServidorComPainel(() => painelProgresso, { atualizarBotao: true });
+          definirOcupado(true, "ia");
+          painelProgresso.atualizar({
+            mensagem: "Servidor acordado! Gerando seu roteiro com IA...",
+            detalhe: "Tentando de novo automaticamente o seu pedido.",
+            progresso: null,
+            modo: "normal",
+            textoProgresso: "Conectado",
+          });
+          return dispararPedidoIA(true);
+        }
+
+        restaurarVisaoAnterior(backupAnterior);
+        const erroTraduzido = await interpretarErroHttp(resposta, ctrlForm.marcarCampo, corpo);
+        ctrlForm.mostrarErro(erroTraduzido.mensagem, erroTraduzido.itens, {
+          titulo: erroTraduzido.titulo,
+          aoTentarDeNovo: erroTraduzido.podeTentarDeNovo ? () => executarGeracaoRoteiro(pedido) : undefined,
+          acaoSecundaria:
+            erroTraduzido.tipo === "ia_fora_do_ar"
+              ? { rotulo: "Ver roteiro de exemplo", aoClicar: () => carregarRoteiroDeExemplo(pedido.destino) }
+              : undefined,
+        });
+        return;
+      }
+
+      marcarServidorAcordado();
+      const dados = await resposta.json();
+      resetarInteracoes();
+      estado.ultimoRoteiro = { pedido, dados };
+      salvarNoNavegador(atualizarBarraRecentes);
+      exibirResultado(pedido, dados);
+      mostrarToast("Roteiro gerado e orçamento auditado!");
+    } finally {
+      clearTimeout(temporizadorTimeout);
+      clearTimeout(temporizadorIaLenta);
+      clearInterval(intervaloIaLenta);
     }
-  } catch {
-    ctrlForm.mostrarErro("Falha de conexão ao carregar o roteiro de exemplo.");
+  };
+
+  try {
+    if (!servidorEstaQuente()) {
+      const { acordou } = await acordarServidorComPainel(() => painelProgresso, { atualizarBotao: true });
+      if (acordou) {
+        definirOcupado(true, "ia");
+        painelProgresso.atualizar({
+          mensagem: "Servidor acordado! Gerando seu roteiro com IA...",
+          detalhe: "Tentando de novo automaticamente o seu pedido.",
+          progresso: null,
+          modo: "normal",
+          textoProgresso: "Conectado",
+        });
+      }
+    }
+    await dispararPedidoIA(false);
+  } catch (erro) {
+    restaurarVisaoAnterior(backupAnterior);
+    const erroTraduzido = interpretarErroExcecao(erro);
+    ctrlForm.mostrarErro(erroTraduzido.mensagem, erroTraduzido.itens, {
+      titulo: erroTraduzido.titulo,
+      aoTentarDeNovo: erroTraduzido.podeTentarDeNovo ? () => executarGeracaoRoteiro(pedido) : undefined,
+      acaoSecundaria:
+        erroTraduzido.tipo === "ia_fora_do_ar"
+          ? { rotulo: "Ver roteiro de exemplo", aoClicar: () => carregarRoteiroDeExemplo(pedido.destino) }
+          : undefined,
+    });
   } finally {
     definirOcupado(false);
   }
@@ -209,50 +472,13 @@ refs.form.addEventListener("submit", async (evento) => {
       ctrlForm.marcarCampo(campo);
       return mensagem;
     });
-    ctrlForm.mostrarErro("Revise os campos destacados:", textos);
+    ctrlForm.mostrarErro("Revise os campos destacados:", textos, {
+      titulo: "Faltam alguns dados da viagem",
+    });
     return;
   }
 
-  const backupAnterior = estado.ultimoRoteiro;
-  definirOcupado(true, "ia");
-  renderizarEsqueleto(refs.resultado, pedido.dias);
-
-  const controle = new AbortController();
-  const temporizador = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
-
-  try {
-    const resposta = await solicitarRoteiro(pedido, controle.signal);
-    if (!resposta.ok) {
-      if (backupAnterior) {
-        exibirResultado(backupAnterior.pedido, backupAnterior.dados, { rolar: false });
-      } else {
-        renderizarEstadoVazio(refs.resultado, carregarRoteiroDeExemplo);
-      }
-      const erroTraduzido = await interpretarErroHttp(resposta, ctrlForm.marcarCampo);
-      ctrlForm.mostrarErro(erroTraduzido.mensagem, erroTraduzido.itens);
-      return;
-    }
-    const dados = await resposta.json();
-    resetarInteracoes();
-    estado.ultimoRoteiro = { pedido, dados };
-    salvarNoNavegador(atualizarBarraRecentes);
-    exibirResultado(pedido, dados);
-    mostrarToast("Roteiro gerado e orçamento auditado!");
-  } catch (erro) {
-    if (backupAnterior) {
-      exibirResultado(backupAnterior.pedido, backupAnterior.dados, { rolar: false });
-    } else {
-      renderizarEstadoVazio(refs.resultado, carregarRoteiroDeExemplo);
-    }
-    if (erro && erro.name === "AbortError") {
-      ctrlForm.mostrarErro("A geração demorou além do esperado. Tente novamente ou escolha menos dias.");
-    } else {
-      ctrlForm.mostrarErro("Sem conexão com o servidor. Verifique sua internet e tente novamente.");
-    }
-  } finally {
-    clearTimeout(temporizador);
-    definirOcupado(false);
-  }
+  await executarGeracaoRoteiro(pedido);
 });
 
 /* Restauração do último estado salvo */

@@ -26,15 +26,69 @@ function urlGoogleMaps(nomeAtividade, destino) {
 export function renderizarEsqueleto(
   resultadoEl,
   diasPedidos = 3,
-  mensagemStatus = "Montando seu roteiro dia a dia e conferindo o orçamento..."
+  opcoes = {}
 ) {
+  const mensagemInicial =
+    typeof opcoes === "string"
+      ? opcoes
+      : opcoes.mensagem || "Montando seu roteiro dia a dia e conferindo o orçamento...";
+  const detalheInicial =
+    typeof opcoes === "object" && opcoes.detalhe
+      ? opcoes.detalhe
+      : "Estamos preparando a programação e conferindo os valores no servidor.";
+  const modoInicial = typeof opcoes === "object" && opcoes.modo ? opcoes.modo : "normal";
+  const progressoInicial =
+    typeof opcoes === "object" && Number.isFinite(opcoes.progresso) ? opcoes.progresso : null;
+
+  const tituloStatus = el("p", { classe: "esqueleto-status", texto: mensagemInicial });
+  const textoDetalhe = el("p", { classe: "progresso-detalhe", texto: detalheInicial });
+  const rotuloProgresso = el("span", { classe: "progresso-rotulo", texto: "" });
+  const barraPreenchimento = el("div", {
+    classe: `progresso-barra${progressoInicial === null ? " indeterminada" : ""}`,
+  });
+  if (progressoInicial !== null) {
+    barraPreenchimento.style.width = `${Math.min(100, Math.max(0, progressoInicial))}%`;
+  }
+
+  const trilhoProgresso = el(
+    "div",
+    {
+      classe: "progresso-trilho",
+      attrs: {
+        role: "progressbar",
+        "aria-label": "Progresso da requisição",
+        "aria-valuemin": "0",
+        "aria-valuemax": "100",
+      },
+    },
+    [barraPreenchimento]
+  );
+  if (progressoInicial !== null) {
+    trilhoProgresso.setAttribute("aria-valuenow", String(Math.round(progressoInicial)));
+  }
+
+  const painelProgresso = el(
+    "div",
+    {
+      classe: `progresso-carregamento modo-${modoInicial}`,
+      attrs: { role: "status", "aria-live": "polite" },
+    },
+    [
+      el("div", { classe: "progresso-cabecalho" }, [tituloStatus, rotuloProgresso]),
+      trilhoProgresso,
+      textoDetalhe,
+    ]
+  );
+
   const qtdDias = Math.min(Math.max(Number(diasPedidos) || 3, 1), 3);
   const blocos = [
-    el("article", { classe: "cartao", attrs: { "aria-hidden": "true" } }, [
-      el("p", { classe: "esqueleto-status", texto: mensagemStatus }),
-      el("div", { classe: "esqueleto-linha esqueleto-titulo" }),
-      el("div", { classe: "esqueleto-linha esqueleto-subtitulo" }),
-      el("div", { classe: "esqueleto-linha esqueleto-curta" }),
+    el("article", { classe: "cartao" }, [
+      painelProgresso,
+      el("div", { attrs: { "aria-hidden": "true" } }, [
+        el("div", { classe: "esqueleto-linha esqueleto-titulo" }),
+        el("div", { classe: "esqueleto-linha esqueleto-subtitulo" }),
+        el("div", { classe: "esqueleto-linha esqueleto-curta" }),
+      ]),
     ]),
     el("article", { classe: "cartao", attrs: { "aria-hidden": "true" } }, [
       el("div", { classe: "esqueleto-linha esqueleto-curta" }),
@@ -64,6 +118,27 @@ export function renderizarEsqueleto(
     ...blocos
   );
   resultadoEl.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  return {
+    atualizar({ mensagem, detalhe, progresso, modo, textoProgresso } = {}) {
+      if (mensagem !== undefined) tituloStatus.textContent = mensagem;
+      if (detalhe !== undefined) textoDetalhe.textContent = detalhe;
+      if (textoProgresso !== undefined) rotuloProgresso.textContent = textoProgresso;
+      if (modo) {
+        painelProgresso.className = `progresso-carregamento modo-${modo}`;
+      }
+      if (progresso === null) {
+        barraPreenchimento.classList.add("indeterminada");
+        barraPreenchimento.style.width = "";
+        trilhoProgresso.removeAttribute("aria-valuenow");
+      } else if (Number.isFinite(progresso)) {
+        const clamped = Math.min(100, Math.max(0, progresso));
+        barraPreenchimento.classList.remove("indeterminada");
+        barraPreenchimento.style.width = `${clamped}%`;
+        trilhoProgresso.setAttribute("aria-valuenow", String(Math.round(clamped)));
+      }
+    },
+  };
 }
 
 export function renderizarEstadoVazio(resultadoEl, aoCarregarExemplo) {
