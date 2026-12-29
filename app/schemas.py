@@ -31,8 +31,10 @@ Interesse = Literal[
     "familia",
 ]
 
-# strict=True: "3" (texto) ou 3.5 não passam como número inteiro.
+# strict=True: "3" (texto), True (booleano) ou 3.5 não passam como número inteiro.
 InteiroEstrito = Annotated[int, Field(strict=True)]
+# strict=True em float aceita int e float reais, mas recusa texto ("5000") e booleano (True).
+NumeroEstrito = Annotated[float, Field(strict=True)]
 
 
 # ---------------------------------------------------------------------------
@@ -45,7 +47,7 @@ class PedidoRoteiro(BaseModel):
     destino: str = Field(min_length=2, max_length=80)
     dias: InteiroEstrito = Field(ge=1, le=14)
     viajantes: InteiroEstrito = Field(ge=1, le=10)
-    orcamento_brl: float = Field(ge=100, le=1_000_000, allow_inf_nan=False)
+    orcamento_brl: NumeroEstrito = Field(ge=100, le=1_000_000, allow_inf_nan=False)
     epoca: str = Field(min_length=2, max_length=40)
     interesses: list[Interesse] = Field(min_length=1, max_length=10)
     ritmo: Ritmo

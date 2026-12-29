@@ -64,13 +64,20 @@ _MENSAGENS_422 = {
     "less_than_equal": "deve ser no máximo {le}",
     "string_too_short": "texto curto demais (mínimo {min_length} caracteres)",
     "string_too_long": "texto longo demais (máximo {max_length} caracteres)",
+    "string_type": "deve ser um texto",
     "too_short": "selecione pelo menos {min_length} opção",
     "too_long": "selecione no máximo {max_length} opções",
+    "list_type": "deve ser uma lista de opções",
     "literal_error": "valor não permitido",
     "int_type": "deve ser um número inteiro",
+    "int_parsing": "deve ser um número inteiro",
     "float_type": "deve ser um número",
+    "float_parsing": "deve ser um número",
     "finite_number": "deve ser um número válido",
     "extra_forbidden": "campo não permitido",
+    "json_invalid": "JSON inválido no corpo da requisição",
+    "model_attributes_type": "o corpo da requisição deve ser um objeto JSON",
+    "model_type": "o corpo da requisição deve ser um objeto JSON",
 }
 
 
