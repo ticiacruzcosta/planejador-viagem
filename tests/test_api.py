@@ -144,3 +144,50 @@ def test_bloqueio_por_ip_nao_gasta_o_limite_diario():
     for _ in range(5):
         assert not limitador.tentar_consumir("a").permitido
     assert limitador.tentar_consumir("b").permitido
+
+
+def test_corpo_chunked_sem_content_length_grande_devolve_413():
+    def fluxo_grande():
+        for _ in range(20):
+            yield b"x" * 1024  # 20 KB sem Content-Length (Transfer-Encoding: chunked)
+
+    http = criar_cliente_http(ClienteFalso())
+    resposta = http.post(
+        "/api/roteiro",
+        content=fluxo_grande(),
+        headers={"content-type": "application/json"},
+    )
+    assert resposta.status_code == 413
+    assert resposta.headers["x-content-type-options"] == "nosniff"
+
+
+def test_flood_de_requisicoes_invalidas_bate_no_limite_de_rajada():
+    http = criar_cliente_http(ClienteFalso(), rate_limit_rajada_min=3)
+    for _ in range(3):
+        assert http.post("/api/roteiro", json=pedido_valido(dias=99)).status_code == 422
+    bloqueado = http.post("/api/roteiro", json=pedido_valido(dias=99))
+    assert bloqueado.status_code == 429
+    assert int(bloqueado.headers["Retry-After"]) > 0
+
+
+def test_timeout_global_da_ia_devolve_504():
+    import asyncio
+
+    class ClienteLento:
+        async def gerar(self, sistema, mensagens):
+            await asyncio.sleep(2)
+            return roteiro_json(dias=2)
+
+    http = criar_cliente_http(ClienteLento(), timeout_ia_s=0.05)
+    resposta = http.post("/api/roteiro", json=pedido_valido())
+    assert resposta.status_code == 504
+    assert "demorou mais" in resposta.json()["detail"]
+
+
+def test_limite_de_concorrencia_devolve_503_com_retry_after():
+    http = criar_cliente_http(ClienteFalso(roteiro_json(dias=2)), max_concorrencia_ia=1)
+    http.app.state.chamadas_ia_ativas = 1  # simula 1 chamada já ocupando o slot
+    resposta = http.post("/api/roteiro", json=pedido_valido())
+    assert resposta.status_code == 503
+    assert resposta.headers["Retry-After"] == "10"
+    assert "ao mesmo tempo" in resposta.json()["detail"]

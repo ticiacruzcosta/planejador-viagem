@@ -31,7 +31,10 @@ class Config:
     rate_limit_max: int        # pedidos por IP dentro da janela
     rate_limit_janela_s: int   # tamanho da janela, em segundos
     limite_diario: int         # pedidos totais (todos os IPs) em 24 h
-    timeout_ia_s: int          # tempo máximo esperando o Gemini
+    timeout_ia_s: int          # tempo máximo total esperando a IA por pedido
+    max_output_tokens: int = 4096    # teto de tokens gerados pela IA por chamada
+    max_concorrencia_ia: int = 5     # chamadas simultâneas máximas à IA
+    rate_limit_rajada_min: int = 60  # teto bruto de POST /api/roteiro por IP/min (inclui 422)
 
     @classmethod
     def do_ambiente(cls) -> "Config":
@@ -42,4 +45,7 @@ class Config:
             rate_limit_janela_s=_int_env("RATE_LIMIT_WINDOW", 600),
             limite_diario=_int_env("DAILY_LIMIT", 150),
             timeout_ia_s=_int_env("GEMINI_TIMEOUT", 90),
+            max_output_tokens=min(_int_env("GEMINI_MAX_OUTPUT_TOKENS", 4096), 8192),
+            max_concorrencia_ia=_int_env("MAX_CONCURRENT_IA", 5),
+            rate_limit_rajada_min=_int_env("RATE_LIMIT_BURST_PER_MIN", 60),
         )

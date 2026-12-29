@@ -39,6 +39,8 @@ MSG_429_IP = "Você fez muitos pedidos em pouco tempo. Aguarde alguns minutos e 
 MSG_429_DIARIO = "O site atingiu o limite de roteiros de hoje. Volte amanhã!"
 MSG_502 = "Não foi possível gerar o roteiro agora. Tente novamente em instantes."
 MSG_503 = "O serviço de IA não está configurado no servidor."
+MSG_503_OCUPADO = "Muitas pessoas estão gerando roteiros ao mesmo tempo. Tente novamente em alguns segundos."
+MSG_504 = "A geração demorou mais do que o esperado. Tente novamente em instantes."
 
 TTL_IDEMPOTENCIA_S = 300.0
 MAX_CACHE_IDEMPOTENCIA = 200
@@ -104,7 +106,7 @@ def criar_app(config: Config | None = None, cliente: ClienteIA | None = None) ->
     # Site público: sem /docs nem /openapi.json (menos superfície de ataque, e o
     # Swagger usaria scripts externos, bloqueados pela nossa CSP).
     app = FastAPI(title="Planejador de Viagem com IA", docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(SegurancaMiddleware)
+    app.add_middleware(SegurancaMiddleware, max_rajada_min=config.rate_limit_rajada_min)
 
     app.state.config = config
     app.state.limitador = LimitadorDeTaxa(
@@ -112,10 +114,16 @@ def criar_app(config: Config | None = None, cliente: ClienteIA | None = None) ->
     )
     app.state.em_andamento: dict[str, asyncio.Task[RespostaRoteiro]] = {}
     app.state.cache_idempotencia: OrderedDict[str, tuple[float, RespostaRoteiro]] = OrderedDict()
+    app.state.chamadas_ia_ativas = 0
 
     # Cliente real só é criado se houver chave. Sem chave -> 503.
     if cliente is None and config.gemini_api_key:
-        cliente = ClienteGemini(config.gemini_api_key, config.gemini_model, config.timeout_ia_s)
+        cliente = ClienteGemini(
+            config.gemini_api_key,
+            config.gemini_model,
+            config.timeout_ia_s,
+            config.max_output_tokens,
+        )
     app.state.cliente = cliente
 
     @app.exception_handler(RequestValidationError)
@@ -164,8 +172,18 @@ def criar_app(config: Config | None = None, cliente: ClienteIA | None = None) ->
         if tarefa_ativa is not None:
             try:
                 return await asyncio.shield(tarefa_ativa)
+            except TimeoutError:
+                raise HTTPException(status_code=504, detail=MSG_504)
             except ErroIA:
                 raise HTTPException(status_code=502, detail=MSG_502)
+
+        # Proteção contra rajada simultânea de muitos IPs: rejeita rápido antes de gastar cota ou RAM.
+        if request.app.state.chamadas_ia_ativas >= request.app.state.config.max_concorrencia_ia:
+            return JSONResponse(
+                status_code=503,
+                content={"detail": MSG_503_OCUPADO},
+                headers={"Retry-After": "10"},
+            )
 
         resultado = request.app.state.limitador.tentar_consumir(ip)
         if not resultado.permitido:
@@ -175,18 +193,28 @@ def criar_app(config: Config | None = None, cliente: ClienteIA | None = None) ->
                 headers={"Retry-After": str(resultado.tentar_em_s)},
             )
 
-        tarefa = asyncio.create_task(gerar_roteiro(pedido, cliente_ia))
+        request.app.state.chamadas_ia_ativas += 1
+        tarefa = asyncio.create_task(
+            asyncio.wait_for(
+                gerar_roteiro(pedido, cliente_ia),
+                timeout=request.app.state.config.timeout_ia_s,
+            )
+        )
         em_andamento[chave_voo] = tarefa
         try:
             resposta = await asyncio.shield(tarefa)
             if chave_cache:
                 cache_idem[chave_cache] = (time.monotonic(), resposta)
             return resposta
+        except TimeoutError:
+            logger.warning("Timeout global (%ss) ao gerar roteiro", request.app.state.config.timeout_ia_s)
+            raise HTTPException(status_code=504, detail=MSG_504)
         except ErroIA:
             logger.exception("Erro ao gerar roteiro com a IA")  # detalhe técnico só no log
             raise HTTPException(status_code=502, detail=MSG_502)
         finally:
             em_andamento.pop(chave_voo, None)
+            request.app.state.chamadas_ia_ativas = max(0, request.app.state.chamadas_ia_ativas - 1)
 
     # Por último: o site estático em "/" (index.html, style.css, js/).
     app.mount("/", StaticFiles(directory=PASTA_STATIC, html=True), name="static")

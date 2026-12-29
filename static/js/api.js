@@ -69,6 +69,12 @@ export async function interpretarErroHttp(resposta, marcarCampo) {
   }
 
   if (resposta.status === 503) {
+    if (resposta.headers.get("Retry-After")) {
+      return {
+        mensagem: "Muitas pessoas estão gerando roteiros ao mesmo tempo. Aguarde alguns segundos e tente novamente.",
+        itens: [],
+      };
+    }
     return {
       mensagem:
         "A geração personalizada está indisponível neste instante. Toque em “Ver roteiro de exemplo” acima para explorar um roteiro completo.",
