@@ -281,65 +281,112 @@ export function irParaFormulario() {
   if (destinoInput) setTimeout(() => destinoInput.focus(), 250);
 }
 
-function criarFiltroDeDias(resultadoEl, dias) {
+function criarFiltroDeDias(resultadoEl, dias, diaInicial = "1", aoMudarDia = null) {
   const botoes = [];
+  const prefereMovimentoReduzido =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const selecionar = (alvoNumero) => {
-    for (const b of botoes) {
-      const ativo = b.dataset.dia === String(alvoNumero);
-      b.setAttribute("aria-selected", String(ativo));
-      b.setAttribute("tabindex", ativo ? "0" : "-1");
-    }
-    for (const cartao of resultadoEl.querySelectorAll("[data-cartao-dia]")) {
-      const mostrar = alvoNumero === "todos" || cartao.getAttribute("data-cartao-dia") === String(alvoNumero);
-      cartao.hidden = !mostrar;
-    }
+  const lista = el("div", { classe: "filtro-dias-lista", attrs: { role: "tablist", "aria-label": "Dias do roteiro" } });
+
+  const atualizarOverflow = () => {
+    const maxScroll = lista.scrollWidth - lista.clientWidth;
+    lista.classList.toggle("tem-overflow-esq", lista.scrollLeft > 4);
+    lista.classList.toggle("tem-overflow-dir", maxScroll - lista.scrollLeft > 4);
   };
 
-  for (let idx = 0; idx < dias.length; idx += 1) {
-    const dia = dias[idx];
-    const ativoInicial = idx === 0;
+  const selecionar = (alvoNumero, { focar = false, rolarSecao = true } = {}) => {
+    const alvoStr = String(alvoNumero);
+    if (typeof aoMudarDia === "function") aoMudarDia(alvoStr);
+
+    for (const b of botoes) {
+      const ativo = b.dataset.dia === alvoStr;
+      b.setAttribute("aria-selected", String(ativo));
+      b.setAttribute("tabindex", ativo ? "0" : "-1");
+      if (ativo) {
+        b.scrollIntoView({
+          behavior: prefereMovimentoReduzido ? "auto" : "smooth",
+          inline: "center",
+          block: "nearest",
+        });
+        if (focar) b.focus({ preventScroll: true });
+      }
+    }
+
+    for (const cartao of resultadoEl.querySelectorAll("[data-cartao-dia]")) {
+      const mostrar = alvoStr === "todos" || cartao.getAttribute("data-cartao-dia") === alvoStr;
+      cartao.hidden = !mostrar;
+    }
+
+    if (rolarSecao) {
+      const secaoDias = resultadoEl.querySelector(".cartao-dias");
+      if (secaoDias && secaoDias.getBoundingClientRect().top < 72) {
+        secaoDias.scrollIntoView({
+          behavior: prefereMovimentoReduzido ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+    }
+    requestAnimationFrame(atualizarOverflow);
+  };
+
+  for (const dia of dias) {
+    const ativoInicial = String(dia.numero) === String(diaInicial);
     const btn = el("button", {
       classe: "pilula-dia",
       texto: `Dia ${dia.numero}`,
       attrs: {
         type: "button",
+        id: `aba-dia-${dia.numero}`,
         role: "tab",
         "aria-selected": String(ativoInicial),
+        "aria-controls": `painel-dia-${dia.numero}`,
         tabindex: ativoInicial ? "0" : "-1",
         "data-dia": String(dia.numero),
+        title: dia.titulo || `Dia ${dia.numero}`,
       },
     });
     btn.addEventListener("click", () => selecionar(dia.numero));
     botoes.push(btn);
   }
 
+  const todosAtivoInicial = String(diaInicial) === "todos";
   const btnTodos = el("button", {
     classe: "pilula-dia",
     texto: `Todos (${dias.length})`,
     attrs: {
       type: "button",
+      id: "aba-dia-todos",
       role: "tab",
-      "aria-selected": "false",
-      tabindex: "-1",
+      "aria-selected": String(todosAtivoInicial),
+      tabindex: todosAtivoInicial ? "0" : "-1",
       "data-dia": "todos",
     },
   });
   btnTodos.addEventListener("click", () => selecionar("todos"));
   botoes.push(btnTodos);
 
-  const lista = el("div", { classe: "filtro-dias-lista", attrs: { role: "tablist", "aria-label": "Dias do roteiro" } }, botoes);
+  lista.append(...botoes);
+  lista.addEventListener("scroll", atualizarOverflow, { passive: true });
   lista.addEventListener("keydown", (ev) => {
     const atual = botoes.indexOf(document.activeElement);
     if (atual === -1) return;
-    if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+    let proximoIdx = -1;
+    if (ev.key === "ArrowRight") proximoIdx = (atual + 1) % botoes.length;
+    else if (ev.key === "ArrowLeft") proximoIdx = (atual - 1 + botoes.length) % botoes.length;
+    else if (ev.key === "Home") proximoIdx = 0;
+    else if (ev.key === "End") proximoIdx = botoes.length - 1;
+    if (proximoIdx !== -1) {
       ev.preventDefault();
-      const dir = ev.key === "ArrowRight" ? 1 : -1;
-      const prox = botoes[(atual + dir + botoes.length) % botoes.length];
-      prox.focus();
-      prox.click();
+      selecionar(botoes[proximoIdx].dataset.dia, { focar: true, rolarSecao: false });
     }
   });
+
+  if (typeof window !== "undefined") {
+    requestAnimationFrame(atualizarOverflow);
+    window.addEventListener("resize", atualizarOverflow, { passive: true });
+  }
 
   return el("nav", { classe: "filtro-dias", attrs: { "aria-label": "Navegação por dia do roteiro" } }, [lista]);
 }
@@ -567,7 +614,18 @@ function cartaoDia(dia, destino, aoAlterarSimulacao) {
     dia.dica_do_dia ? el("p", { classe: "dica-dia", texto: `Dica do dia: ${dia.dica_do_dia}` }) : null,
   ].filter(Boolean));
 
-  return el("article", { classe: "dia-bloco", attrs: { "data-cartao-dia": String(dia.numero) } }, [
+  return el(
+    "article",
+    {
+      classe: "dia-bloco",
+      attrs: {
+        id: `painel-dia-${dia.numero}`,
+        role: "tabpanel",
+        "aria-labelledby": `aba-dia-${dia.numero}`,
+        "data-cartao-dia": String(dia.numero),
+      },
+    },
+    [
     el("div", { classe: "dia-cabecalho" }, [
       el("div", {}, [
         el("span", { classe: "dia-numero", texto: `Dia ${dia.numero}` }),
@@ -819,11 +877,19 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
   const totalOriginal = calcularOrcamentoTotalSemExclusoes(roteiro);
   const orcInicial = calcularOrcamentoAtivo(pedido, roteiro);
 
+  let diaAtivoAtual = opcoes.diaAtivo ? String(opcoes.diaAtivo) : String(roteiro.dias[0]?.numero || "1");
+
   const restaurarAtividades = () => {
     estado.atividadesExcluidas = new Set();
     aoSalvar();
     if (estado.ultimoRoteiro) {
-      renderizarResultado(resultadoEl, estado.ultimoRoteiro.pedido, estado.ultimoRoteiro.dados, callbacks, { rolar: false });
+      renderizarResultado(
+        resultadoEl,
+        estado.ultimoRoteiro.pedido,
+        estado.ultimoRoteiro.dados,
+        callbacks,
+        { rolar: false, diaAtivo: diaAtivoAtual }
+      );
     }
   };
 
@@ -880,17 +946,26 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
   blocos.push(containerOrcamento);
 
   if (roteiro.dias.length > 1) {
-    blocos.push(criarFiltroDeDias(resultadoEl, roteiro.dias));
+    blocos.push(
+      criarFiltroDeDias(resultadoEl, roteiro.dias, diaAtivoAtual, (novoDia) => {
+        diaAtivoAtual = novoDia;
+      })
+    );
   }
 
-  const blocosDias = roteiro.dias.map((dia, idx) => {
+  const blocosDias = roteiro.dias.map((dia) => {
     const card = cartaoDia(dia, roteiro.destino, () => {
       aoSalvar();
+      const orcAtualizado = calcularOrcamentoAtivo(pedido, roteiro);
       containerOrcamento.replaceChildren(
-        painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro), totalOriginal, restaurarAtividades, totalAtividades)
+        painelOrcamento(orcAtualizado, totalOriginal, restaurarAtividades, totalAtividades)
       );
+      const sobra = orcAtualizado.diferenca_brl >= 0
+        ? `Restante: ${brl(orcAtualizado.diferenca_brl)}`
+        : `Acima do teto: ${brl(Math.abs(orcAtualizado.diferenca_brl))}`;
+      mostrarToast(`Orçamento: ${brl(orcAtualizado.total_brl)} (${sobra})`);
     });
-    if (roteiro.dias.length > 1 && idx > 0) {
+    if (roteiro.dias.length > 1 && diaAtivoAtual !== "todos" && String(dia.numero) !== diaAtivoAtual) {
       card.hidden = true;
     }
     return card;

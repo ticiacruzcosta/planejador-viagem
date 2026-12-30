@@ -65,7 +65,10 @@ export function configurarScrollSpy() {
       if (!visivel || !visivel.target.id) return;
       const alvoHref = `#${visivel.target.id}`;
       for (const link of linksNav) {
-        link.classList.toggle("nav-ativo", link.getAttribute("href") === alvoHref);
+        const ativo = link.getAttribute("href") === alvoHref;
+        link.classList.toggle("nav-ativo", ativo);
+        if (ativo) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
       }
     },
     { rootMargin: "-25% 0px -55% 0px", threshold: 0.05 }
@@ -83,11 +86,24 @@ export function criarControladorFormulario(refs) {
     contadorObs,
     toggleObservacoes,
     caixaObservacoes,
-    sliderOrcamento,
+    toggleFormulario,
     resumoDiaria,
     caixaErro,
     atalhosRapidos,
   } = refs;
+
+  const definirFormularioRecolhido = (recolhido) => {
+    if (!toggleFormulario || !form) return;
+    form.hidden = recolhido;
+    toggleFormulario.setAttribute("aria-expanded", String(!recolhido));
+    toggleFormulario.textContent = recolhido ? "Editar viagem" : "Recolher formulário";
+  };
+
+  const mostrarToggleFormulario = (visivel) => {
+    if (!toggleFormulario) return;
+    toggleFormulario.hidden = !visivel;
+    if (!visivel) definirFormularioRecolhido(false);
+  };
 
   const definirObservacoesAbertas = (aberta) => {
     if (!toggleObservacoes || !caixaObservacoes) return;
@@ -108,13 +124,17 @@ export function criarControladorFormulario(refs) {
     }
   };
 
-  const sincronizarSliderOrcamento = (valor) => {
-    if (!sliderOrcamento) return;
-    const num = Number(valor);
-    if (!Number.isFinite(num)) return;
-    const min = Number(sliderOrcamento.min) || 500;
-    const max = Number(sliderOrcamento.max) || 20000;
-    sliderOrcamento.value = String(Math.min(max, Math.max(min, Math.round(num))));
+  const sincronizarSteppers = () => {
+    for (const btn of document.querySelectorAll(".btn-stepper")) {
+      const campo = document.getElementById(btn.dataset.stepper || "");
+      if (!campo) continue;
+      const passo = Number(btn.dataset.passo) || 1;
+      const min = Number(campo.min) || 1;
+      const max = Number(campo.max) || 99;
+      const atual = Number(campo.value);
+      const invalido = !Number.isFinite(atual) || campo.value.trim() === "";
+      btn.disabled = !invalido && ((passo < 0 && atual <= min) || (passo > 0 && atual >= max));
+    }
   };
 
   const sincronizarChipsAtivos = () => {
@@ -183,13 +203,13 @@ export function criarControladorFormulario(refs) {
     document.getElementById("destino").value = pedido.destino || "";
     document.getElementById("dias").value = String(pedido.dias || 3);
     document.getElementById("viajantes").value = String(pedido.viajantes || 2);
-    document.getElementById("orcamento_brl").value = String(pedido.orcamento_brl || 3000);
+    document.getElementById("orcamento_brl").value = String(pedido.orcamento_brl || 3600);
     document.getElementById("epoca").value = pedido.epoca || "";
     observacoes.value = pedido.observacoes || "";
     contadorObs.textContent = `${observacoes.value.length}/300`;
     definirObservacoesAbertas(observacoes.value.trim().length > 0);
-    sincronizarSliderOrcamento(pedido.orcamento_brl || 3000);
     sincronizarBotoesLimpar();
+    sincronizarSteppers();
 
     const escolhidos = new Set(pedido.interesses || []);
     for (const check of form.querySelectorAll('input[name="interesses"]')) {
@@ -217,20 +237,56 @@ export function criarControladorFormulario(refs) {
     };
   };
 
+  const limparErroDoCampo = (nome) => {
+    const alvo = document.getElementById(nome);
+    if (alvo) alvo.removeAttribute("aria-invalid");
+    const erroInline = document.getElementById(`erro-${nome}`);
+    if (erroInline) {
+      erroInline.textContent = "";
+      erroInline.hidden = true;
+    }
+  };
+
   const limparMarcacoesDeErro = () => {
     for (const item of form.querySelectorAll("[aria-invalid]")) {
       item.removeAttribute("aria-invalid");
     }
+    for (const msg of form.querySelectorAll(".campo-erro")) {
+      msg.textContent = "";
+      msg.hidden = true;
+    }
   };
 
-  const marcarCampo = (nome) => {
+  const marcarCampo = (nome, mensagem = "") => {
     const alvo = document.getElementById(nome);
     if (alvo) {
       alvo.setAttribute("aria-invalid", "true");
       const grupo = alvo.closest(".campo-mindora");
       if (grupo) grupo.removeAttribute("data-valido");
     }
+    const erroInline = document.getElementById(`erro-${nome}`);
+    if (erroInline && mensagem) {
+      erroInline.textContent = mensagem;
+      erroInline.hidden = false;
+    }
     return alvo;
+  };
+
+  const focarPrimeiroErro = () => {
+    definirFormularioRecolhido(false);
+    const primeiroInvalido = form.querySelector('[aria-invalid="true"]');
+    if (!primeiroInvalido) return;
+    const alvoFoco =
+      primeiroInvalido instanceof HTMLFieldSetElement
+        ? primeiroInvalido.querySelector("input, button, select, textarea") || primeiroInvalido
+        : primeiroInvalido;
+
+    const prefereMovimentoReduzido =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    alvoFoco.scrollIntoView({ behavior: prefereMovimentoReduzido ? "auto" : "smooth", block: "center" });
+    alvoFoco.focus({ preventScroll: true });
   };
 
   const validarNoNavegador = (pedido) => {
@@ -331,20 +387,36 @@ export function criarControladorFormulario(refs) {
       const proximo = Math.min(max, Math.max(min, atual + passo));
       campo.value = String(proximo);
       campo.dispatchEvent(new Event("input", { bubbles: true }));
+      sincronizarSteppers();
+    });
+  }
+
+  for (const idStepper of ["dias", "viajantes"]) {
+    const campo = document.getElementById(idStepper);
+    if (!campo) continue;
+    campo.addEventListener("input", sincronizarSteppers);
+    campo.addEventListener("blur", () => {
+      const min = Number(campo.min) || 1;
+      const max = Number(campo.max) || 99;
+      const bruto = Number.parseInt(campo.value, 10);
+      if (Number.isFinite(bruto)) {
+        campo.value = String(Math.min(max, Math.max(min, bruto)));
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      sincronizarSteppers();
+    });
+  }
+
+  if (toggleFormulario) {
+    toggleFormulario.addEventListener("click", () => {
+      definirFormularioRecolhido(!form.hidden);
     });
   }
 
   const inputOrcamento = document.getElementById("orcamento_brl");
   if (inputOrcamento) {
     inputOrcamento.addEventListener("input", () => {
-      sincronizarSliderOrcamento(inputOrcamento.value);
       sincronizarChipsAtivos();
-    });
-  }
-  if (sliderOrcamento && inputOrcamento) {
-    sliderOrcamento.addEventListener("input", () => {
-      inputOrcamento.value = sliderOrcamento.value;
-      inputOrcamento.dispatchEvent(new Event("input", { bubbles: true }));
     });
   }
 
@@ -376,10 +448,18 @@ export function criarControladorFormulario(refs) {
       const marcarTocado = () => {
         const grupo = input.closest(".campo-mindora");
         if (grupo) grupo.setAttribute("data-tocado", "true");
+        if (campoEstaValido(input)) limparErroDoCampo(id);
         atualizarChecksDosCampos();
       };
       input.addEventListener("input", marcarTocado);
       input.addEventListener("blur", marcarTocado);
+    }
+  }
+
+  for (const fieldsetId of ["interesses", "ritmo"]) {
+    const fs = document.getElementById(fieldsetId);
+    if (fs) {
+      fs.addEventListener("change", () => limparErroDoCampo(fieldsetId));
     }
   }
 
@@ -411,12 +491,16 @@ export function criarControladorFormulario(refs) {
   atualizarResumoDiaria();
   atualizarChecksDosCampos();
   sincronizarChipsAtivos();
+  sincronizarSteppers();
 
   return {
     preencherFormulario,
     lerFormulario,
     limparMarcacoesDeErro,
     marcarCampo,
+    focarPrimeiroErro,
+    definirFormularioRecolhido,
+    mostrarToggleFormulario,
     validarNoNavegador,
     mostrarErro,
     esconderErro,

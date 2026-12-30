@@ -58,7 +58,7 @@ const refs = {
   contadorObs: document.getElementById("contador-obs"),
   toggleObservacoes: document.getElementById("toggle-observacoes"),
   caixaObservacoes: document.getElementById("caixa-observacoes"),
-  sliderOrcamento: document.getElementById("slider-orcamento"),
+  toggleFormulario: document.getElementById("toggle-formulario"),
   resumoDiaria: document.getElementById("resumo-diaria"),
   barraRecentes: document.getElementById("barra-recentes"),
   listaRecentes: document.getElementById("lista-recentes"),
@@ -201,6 +201,7 @@ const callbacksResultado = {
 
 function exibirResultado(pedido, dados, opcoes = { rolar: true }, extras = {}) {
   renderizarResultado(refs.resultado, pedido, dados, { ...callbacksResultado, ...extras }, opcoes);
+  ctrlForm.mostrarToggleFormulario(Array.isArray(dados?.roteiro?.dias) && dados.roteiro.dias.length > 0);
 }
 
 function atualizarBarraRecentes() {
@@ -674,13 +675,10 @@ refs.form.addEventListener("submit", async (evento) => {
   const pedido = ctrlForm.lerFormulario();
   const errosLocais = ctrlForm.validarNoNavegador(pedido);
   if (errosLocais.length) {
-    const textos = errosLocais.map(({ campo, mensagem }) => {
-      ctrlForm.marcarCampo(campo);
-      return mensagem;
-    });
-    ctrlForm.mostrarErro("Revise os campos destacados:", textos, {
-      titulo: "Faltam alguns dados da viagem",
-    });
+    for (const { campo, mensagem } of errosLocais) {
+      ctrlForm.marcarCampo(campo, mensagem);
+    }
+    ctrlForm.focarPrimeiroErro();
     return;
   }
 
