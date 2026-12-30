@@ -53,28 +53,116 @@ export function configurarAcordeao() {
 }
 
 export function configurarScrollSpy() {
-  if (typeof IntersectionObserver !== "function") return;
-  const linksNav = Array.from(document.querySelectorAll(".nav-links a, .bottom-nav-item"));
-  const secoesIds = ["como-funciona", "planejador", "destinos-populares", "resultado", "duvidas"];
-  const secoes = secoesIds.map((id) => document.getElementById(id)).filter(Boolean);
-  if (!secoes.length || !linksNav.length) return;
+  return configurarNavegacaoPorAbas();
+}
 
-  const observador = new IntersectionObserver(
-    (entradas) => {
-      const visivel = entradas.find((e) => e.isIntersecting);
-      if (!visivel || !visivel.target.id) return;
-      const alvoHref = `#${visivel.target.id}`;
-      for (const link of linksNav) {
-        const ativo = link.getAttribute("href") === alvoHref;
-        link.classList.toggle("nav-ativo", ativo);
-        if (ativo) link.setAttribute("aria-current", "location");
-        else link.removeAttribute("aria-current");
+export function configurarNavegacaoPorAbas() {
+  const secoes = Array.from(document.querySelectorAll("[data-aba-secao]"));
+  const linksAlvo = Array.from(document.querySelectorAll("[data-aba-alvo]"));
+  const indicadores = Array.from(document.querySelectorAll(".aba-indicador"));
+  if (!secoes.length) {
+    return {
+      ativarAba: () => {},
+      definirIndicadorRoteiro: () => {},
+    };
+  }
+
+  const MAPA_HASH_ABA = {
+    "#topo": "planejar",
+    "#planejar": "planejar",
+    "#como-funciona": "como-funciona",
+    "#destinos-populares": "destinos",
+    "#resultado": "resultado",
+    "#duvidas": "duvidas",
+  };
+  const MAPA_ABA_HASH = {
+    planejar: "#planejar",
+    "como-funciona": "#como-funciona",
+    destinos: "#destinos-populares",
+    resultado: "#resultado",
+    duvidas: "#duvidas",
+  };
+
+  let abaAtual = "planejar";
+
+  const ativarAba = (chave, { atualizarHash = true, rolar = true } = {}) => {
+    const alvo = MAPA_ABA_HASH[chave] ? chave : "planejar";
+    abaAtual = alvo;
+
+    for (const secao of secoes) {
+      const visivel = secao.getAttribute("data-aba-secao") === alvo;
+      secao.hidden = !visivel;
+    }
+
+    for (const link of linksAlvo) {
+      const ativo = link.getAttribute("data-aba-alvo") === alvo;
+      if (link.classList.contains("btn")) continue;
+      link.classList.toggle("nav-ativo", ativo);
+      if (ativo) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+
+    const barraFixa = document.querySelector(".barra-acao-fixa");
+    if (barraFixa && alvo !== "resultado") {
+      barraFixa.hidden = true;
+    }
+
+    if (atualizarHash && typeof window !== "undefined") {
+      const hashDesejado = MAPA_ABA_HASH[alvo];
+      if (window.location.hash !== hashDesejado) {
+        window.history.pushState(null, "", hashDesejado);
+      }
+    }
+
+    if (rolar && typeof window !== "undefined") {
+      const prefereMovimentoReduzido =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: prefereMovimentoReduzido ? "auto" : "smooth" });
+    }
+  };
+
+  const sincronizarComHash = ({ rolar = false } = {}) => {
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
+    const chave = MAPA_HASH_ABA[hash] || "planejar";
+    ativarAba(chave, { atualizarHash: false, rolar });
+  };
+
+  for (const link of linksAlvo) {
+    link.addEventListener("click", (ev) => {
+      const alvo = link.getAttribute("data-aba-alvo");
+      if (!alvo) return;
+      ev.preventDefault();
+      ativarAba(alvo, { atualizarHash: true, rolar: true });
+    });
+  }
+
+  for (const linkInterno of document.querySelectorAll('.rodape a[href^="#"], .cta-final a[href^="#"]')) {
+    linkInterno.addEventListener("click", (ev) => {
+      const hash = linkInterno.getAttribute("href");
+      const alvo = MAPA_HASH_ABA[hash];
+      if (!alvo) return;
+      ev.preventDefault();
+      ativarAba(alvo, { atualizarHash: true, rolar: true });
+    });
+  }
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("hashchange", () => sincronizarComHash({ rolar: true }));
+    sincronizarComHash({ rolar: false });
+  } else {
+    ativarAba("planejar", { atualizarHash: false, rolar: false });
+  }
+
+  return {
+    ativarAba,
+    abaAtual: () => abaAtual,
+    definirIndicadorRoteiro: (temRoteiro) => {
+      for (const ind of indicadores) {
+        ind.hidden = !temRoteiro;
       }
     },
-    { rootMargin: "-25% 0px -55% 0px", threshold: 0.05 }
-  );
-
-  for (const secao of secoes) observador.observe(secao);
+  };
 }
 
 export function criarControladorFormulario(refs) {

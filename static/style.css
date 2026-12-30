@@ -485,11 +485,31 @@ input, textarea, fieldset, button {
 
 /* ---------- Hero Split-Screen (Sem cartão-dentro-de-cartão) ---------- */
 .hero-split {
-  margin-top: var(--s-8);
+  margin-top: var(--s-5);
   display: grid;
   grid-template-columns: 1.08fr 0.92fr;
-  gap: var(--s-8);
+  gap: var(--s-6);
   align-items: center;
+}
+[data-aba-secao][hidden] {
+  display: none !important;
+}
+.aba-indicador {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--ok);
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+.aba-indicador[hidden] {
+  display: none;
+}
+.secao-aba-cta {
+  margin-top: var(--s-6);
+  display: flex;
+  justify-content: center;
 }
 @media (max-width: 920px) {
   .hero-split {
@@ -2681,6 +2701,7 @@ fieldset[aria-invalid="true"] .opcoes {
     color: #111 !important;
     padding: 0 !important;
   }
+  #resultado[hidden],
   [data-cartao-dia][hidden],
   .dia-corpo[hidden],
   .bagagem-recolhivel .bagagem-corpo {

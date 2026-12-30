@@ -230,6 +230,13 @@ export function renderizarEstadoVazio(resultadoEl, aoCarregarExemplo) {
   });
   btnExemploVazio.addEventListener("click", () => aoCarregarExemplo("lisboa"));
 
+  const btnMontar = el("button", {
+    classe: "btn btn-cta-contorno",
+    texto: "Montar meu roteiro",
+    attrs: { type: "button" },
+  });
+  btnMontar.addEventListener("click", irParaFormulario);
+
   resultadoEl.replaceChildren(
     el("h2", { classe: "visualmente-oculto", texto: "Resultado do Roteiro", attrs: { id: "titulo-resultado" } }),
     el("div", { classe: "banner-chamada banner-chamada-compacto", attrs: { id: "vazio" } }, [
@@ -238,7 +245,7 @@ export function renderizarEstadoVazio(resultadoEl, aoCarregarExemplo) {
         el("p", {
           texto: "Carregue um roteiro completo de Lisboa para explorar os dias, o painel de orçamento e a lista de bagagem.",
         }),
-        el("div", { classe: "banner-chamada-acoes" }, [btnExemploVazio]),
+        el("div", { classe: "banner-chamada-acoes" }, [btnExemploVazio, btnMontar]),
       ]),
     ])
   );
@@ -274,6 +281,11 @@ export function renderizarEstadoSemDados(resultadoEl, { titulo, mensagem, dica, 
 }
 
 export function irParaFormulario() {
+  const linkPlanejar = document.querySelector('.nav-links a[data-aba-alvo="planejar"]');
+  const secaoForm = document.getElementById("planejador");
+  if (secaoForm && secaoForm.hidden && linkPlanejar) {
+    linkPlanejar.click();
+  }
   const formEl = document.getElementById("form-roteiro");
   const toggleBtn = document.getElementById("toggle-formulario");
   if (formEl && formEl.hidden) {
@@ -284,7 +296,6 @@ export function irParaFormulario() {
     }
   }
   const destinoInput = document.getElementById("destino");
-  const secaoForm = document.getElementById("planejador");
   const prefereMovimentoReduzido =
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&

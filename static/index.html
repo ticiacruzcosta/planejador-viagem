@@ -12,8 +12,8 @@
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/hero-viagem.jpg" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="/style.css?v=12">
-  <script type="module" src="/js/main.js?v=12" defer></script>
+  <link rel="stylesheet" href="/style.css?v=13">
+  <script type="module" src="/js/main.js?v=13" defer></script>
   <script nomodule src="/js/navegador-antigo.js" defer></script>
 </head>
 <body>
@@ -25,7 +25,7 @@
   <!-- ==================== HERO SPLIT-SCREEN ==================== -->
   <header class="hero-wrapper">
     <nav class="navbar" aria-label="Navegação principal">
-      <a class="marca" href="#topo" id="topo">
+      <a class="marca" href="#planejar" id="topo" data-aba-alvo="planejar">
         <span class="icone-badge-40" aria-hidden="true">
           <svg class="icone-20" viewBox="0 0 24 24">
             <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="currentColor"/>
@@ -38,11 +38,11 @@
       </a>
 
       <ul class="nav-links">
-        <li><a class="nav-ativo" href="#planejador">Planejar</a></li>
-        <li><a href="#como-funciona">Como funciona</a></li>
-        <li><a href="#destinos-populares">Destinos</a></li>
-        <li><a href="#resultado">Roteiro</a></li>
-        <li><a href="#duvidas">Dúvidas</a></li>
+        <li><a class="nav-ativo" href="#planejar" data-aba-alvo="planejar" aria-current="page">Planejar</a></li>
+        <li><a href="#como-funciona" data-aba-alvo="como-funciona">Como funciona</a></li>
+        <li><a href="#destinos-populares" data-aba-alvo="destinos">Destinos</a></li>
+        <li><a href="#resultado" data-aba-alvo="resultado">Roteiro <span class="aba-indicador" hidden aria-hidden="true"></span></a></li>
+        <li><a href="#duvidas" data-aba-alvo="duvidas">Dúvidas</a></li>
       </ul>
 
       <div class="nav-acoes">
@@ -62,7 +62,7 @@
       </div>
     </nav>
 
-    <div class="hero-split">
+    <div class="hero-split" data-aba-secao="planejar">
       <div class="hero-copy">
         <span class="badge-tag badge-new">Roteiros Sob Medida</span>
         <h1 class="titulo-display">Viaje mais, planeje com <em>tranquilidade</em></h1>
@@ -101,7 +101,7 @@
 
   <main id="conteudo" class="pagina">
     <!-- ==================== COMO FUNCIONA (3 ETAPAS) ==================== -->
-    <section id="como-funciona" class="secao-etapas" aria-labelledby="titulo-como-funciona">
+    <section id="como-funciona" class="secao-etapas" data-aba-secao="como-funciona" aria-labelledby="titulo-como-funciona">
       <div class="etapas-cabecalho">
         <h2 id="titulo-como-funciona" class="titulo-secao">A IA sugere, o código confere</h2>
         <p class="etapas-resumo">Sem erros de soma, sem dias faltando e com simulação financeira em tempo real.</p>
@@ -126,10 +126,14 @@
           <p>O servidor soma categorias, confere o número de dias e valida o orçamento antes de exibir na tela.</p>
         </article>
       </div>
+
+      <div class="secao-aba-cta">
+        <a href="#planejar" class="btn btn-escuro" data-aba-alvo="planejar">Começar a planejar</a>
+      </div>
     </section>
 
     <!-- ==================== FORMULÁRIO ==================== -->
-    <section id="planejador" class="secao-form" aria-labelledby="titulo-form" tabindex="-1">
+    <section id="planejador" class="secao-form" data-aba-secao="planejar" aria-labelledby="titulo-form" tabindex="-1">
       <div class="cartao form-card">
         <div class="form-topo">
           <h2 id="titulo-form" class="titulo-h2">Configure sua próxima viagem</h2>
@@ -323,7 +327,7 @@
     </section>
 
     <!-- ==================== DESTINOS POPULARES ==================== -->
-    <section id="destinos-populares" class="secao-destinos" aria-labelledby="titulo-destinos">
+    <section id="destinos-populares" class="secao-destinos" data-aba-secao="destinos" aria-labelledby="titulo-destinos">
       <div class="destinos-intro">
         <h2 id="titulo-destinos" class="titulo-secao">Destinos<br>Populares</h2>
         <p>Sem ideia por onde começar? Toque em um destino ao lado para preencher o formulário e carregar um roteiro realista na hora.</p>
@@ -393,7 +397,7 @@
     </section>
 
     <!-- ==================== RESULTADO DO ROTEIRO ==================== -->
-    <section id="resultado" class="resultado" aria-live="polite" aria-busy="false" aria-labelledby="titulo-resultado">
+    <section id="resultado" class="resultado" data-aba-secao="resultado" aria-live="polite" aria-busy="false" aria-labelledby="titulo-resultado">
       <h2 id="titulo-resultado" class="visualmente-oculto">Resultado do Roteiro</h2>
       <div id="vazio" class="banner-chamada banner-chamada-compacto">
         <div class="banner-chamada-texto">
@@ -412,7 +416,7 @@
     </section>
 
     <!-- ==================== DÚVIDAS FREQUENTES DO VIAJANTE ==================== -->
-    <section id="duvidas" class="secao-faq" aria-labelledby="titulo-faq">
+    <section id="duvidas" class="secao-faq" data-aba-secao="duvidas" aria-labelledby="titulo-faq">
       <div class="faq-cabecalho">
         <h2 id="titulo-faq" class="titulo-secao">Perguntas Frequentes</h2>
         <p class="dica">Toque em uma pergunta para ver os detalhes.</p>
@@ -533,31 +537,32 @@
 
   <!-- Bottom Navigation Mobile -->
   <nav class="bottom-nav" aria-label="Navegação rápida móvel">
-    <a href="#topo" class="bottom-nav-item">
-      <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z" fill="none" stroke="currentColor" stroke-width="1.8"/>
-      </svg>
-      <span>Início</span>
-    </a>
-    <a href="#planejador" class="bottom-nav-item">
+    <a href="#planejar" class="bottom-nav-item nav-ativo" data-aba-alvo="planejar" aria-current="page">
       <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
         <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       </svg>
       <span>Planejar</span>
     </a>
-    <a href="#destinos-populares" class="bottom-nav-item">
+    <a href="#destinos-populares" class="bottom-nav-item" data-aba-alvo="destinos">
       <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7z" fill="none" stroke="currentColor" stroke-width="1.8"/>
       </svg>
       <span>Destinos</span>
     </a>
-    <a href="#resultado" class="bottom-nav-item">
+    <a href="#resultado" class="bottom-nav-item" data-aba-alvo="resultado">
       <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
         <rect x="4" y="3" width="16" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
         <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       </svg>
-      <span>Roteiro</span>
+      <span>Roteiro <span class="aba-indicador" hidden aria-hidden="true"></span></span>
+    </a>
+    <a href="#duvidas" class="bottom-nav-item" data-aba-alvo="duvidas">
+      <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.3 2-2.3 3.2M12 17h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span>Dúvidas</span>
     </a>
   </nav>
 

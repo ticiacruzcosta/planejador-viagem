@@ -37,7 +37,7 @@ import {
 } from "./storage.js";
 import {
   configurarAcordeao,
-  configurarScrollSpy,
+  configurarNavegacaoPorAbas,
   configurarTecladoMovel,
   criarControladorFormulario,
 } from "./ui.js";
@@ -70,7 +70,7 @@ const ctrlForm = criarControladorFormulario(refs);
 configurarTecladoMovel();
 configurarTema(refs.toggleTema);
 configurarAcordeao();
-configurarScrollSpy();
+const ctrlAbas = configurarNavegacaoPorAbas();
 configurarAvisoConexao({ temRoteiroSalvo: () => Boolean(estado.ultimoRoteiro) });
 
 /* ------------------------------------------------------------------ */
@@ -194,14 +194,20 @@ const callbacksResultado = {
   aoSalvar: () => salvarNoNavegador(atualizarBarraRecentes),
   aoLimpar: () => {
     limparDoNavegador(atualizarBarraRecentes);
+    ctrlAbas.definirIndicadorRoteiro(false);
     renderizarEstadoVazio(refs.resultado, carregarRoteiroDeExemplo);
     mostrarToast("Visualização do roteiro limpa");
   },
 };
 
 function exibirResultado(pedido, dados, opcoes = { rolar: true }, extras = {}) {
+  const temDias = Array.isArray(dados?.roteiro?.dias) && dados.roteiro.dias.length > 0;
+  if (opcoes.ativarAba !== false) {
+    ctrlAbas.ativarAba("resultado", { rolar: opcoes.rolar !== false });
+  }
   renderizarResultado(refs.resultado, pedido, dados, { ...callbacksResultado, ...extras }, opcoes);
-  ctrlForm.mostrarToggleFormulario(Array.isArray(dados?.roteiro?.dias) && dados.roteiro.dias.length > 0);
+  ctrlForm.mostrarToggleFormulario(temDias);
+  ctrlAbas.definirIndicadorRoteiro(temDias);
 }
 
 function atualizarBarraRecentes() {
@@ -457,6 +463,7 @@ async function executarGeracaoRoteiro(pedido) {
   const backupAnterior = estado.ultimoRoteiro;
   const op = iniciarOperacao();
   definirOcupado(true, "ia");
+  ctrlAbas.ativarAba("resultado", { rolar: true });
 
   const ETAPAS_GERACAO = [
     "Entendendo seu destino",
@@ -697,7 +704,7 @@ try {
     estado.bagagemExtra = [...migrado.bagagemExtra];
     salvarNoNavegador(atualizarBarraRecentes);
     ctrlForm.preencherFormulario(migrado.pedido);
-    exibirResultado(migrado.pedido, migrado.dados, { rolar: false });
+    exibirResultado(migrado.pedido, migrado.dados, { rolar: false, ativarAba: false });
   }
 } catch {
   limparDoNavegador(atualizarBarraRecentes);
