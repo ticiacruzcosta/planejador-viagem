@@ -10,7 +10,7 @@ const LIMIAR_ACORDAR_SERVIDOR_MS = 3_500;
 const TEMPO_MAXIMO_ACORDAR_MS = 65_000;
 const TIMEOUT_PING_SAUDE_MS = 20_000;
 const INTERVALO_TENTATIVA_ACORDAR_MS = 3_000;
-export const LIMIAR_IA_LENTA_MS = 14_000;
+export const LIMIAR_IA_LENTA_MS = 20_000;
 export const JANELA_SERVIDOR_ACORDADO_MS = 10 * 60_000;
 
 export const MSG_ACORDANDO_SERVIDOR = "Acordando o servidor, pode levar até 1 minuto";

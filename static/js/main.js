@@ -174,9 +174,9 @@ function definirOcupado(ocupado, modo = "ia") {
   refs.resultado.setAttribute("aria-busy", String(ocupado));
 
   if (ocupado && modo === "acordando") {
-    textoBotao.textContent = "Acordando servidor...";
+    textoBotao.textContent = "Acordando servidor…";
   } else if (ocupado && modo === "ia") {
-    textoBotao.textContent = "Gerando roteiro...";
+    textoBotao.textContent = "Gerando seu roteiro…";
   } else {
     textoBotao.textContent = "Gerar roteiro com IA";
   }
@@ -457,10 +457,21 @@ async function executarGeracaoRoteiro(pedido) {
   const op = iniciarOperacao();
   definirOcupado(true, "ia");
 
+  const ETAPAS_GERACAO = [
+    "Entendendo seu destino",
+    "Escolhendo passeios",
+    "Conferindo o orçamento",
+    "Finalizando os detalhes",
+  ];
+
   const painelProgresso = renderizarEsqueleto(refs.resultado, pedido.dias, {
-    mensagem: "Montando seu roteiro dia a dia e conferindo o orçamento...",
-    detalhe: "Conectando ao servidor e preparando sua programação personalizada.",
-    progresso: null,
+    mensagem: "Gerando seu roteiro…",
+    detalhe: "Analisando seu destino, época e ritmo para montar a programação.",
+    progresso: 15,
+    etapas: ETAPAS_GERACAO,
+    etapaAtiva: 0,
+    textoProgresso: "Etapa 1 de 4",
+    anuncio: "Gerando seu roteiro. Etapa 1 de 4: Entendendo seu destino.",
     modo: "normal",
     aoCancelar: () => op.cancelar("usuario"),
   });
@@ -477,22 +488,44 @@ async function executarGeracaoRoteiro(pedido) {
     const temporizadorTimeout = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
     let intervaloIaLenta = null;
 
+    const agendarEtapas = [
+      { atrasoMs: 3_500, indice: 1, progresso: 40, detalhe: "Selecionando atrações, refeições e deslocamentos compatíveis." },
+      { atrasoMs: 8_500, indice: 2, progresso: 68, detalhe: "Calculando estimativas por categoria para caber no seu orçamento." },
+      { atrasoMs: 14_000, indice: 3, progresso: 85, detalhe: "Organizando a lista de bagagem e revisando os horários." },
+    ];
+    const timersEtapas = agendarEtapas.map((etapa) =>
+      setTimeout(() => {
+        const nomeEtapa = ETAPAS_GERACAO[etapa.indice];
+        painelProgresso.atualizar({
+          etapaAtiva: etapa.indice,
+          progresso: etapa.progresso,
+          detalhe: etapa.detalhe,
+          textoProgresso: `Etapa ${etapa.indice + 1} de ${ETAPAS_GERACAO.length}`,
+          anuncio: `Etapa ${etapa.indice + 1} de ${ETAPAS_GERACAO.length}: ${nomeEtapa}.`,
+        });
+      }, etapa.atrasoMs)
+    );
+
     const temporizadorIaLenta = setTimeout(() => {
-      const atualizarProgressoIaLenta = () => {
+      const atualizarProgressoIaLenta = (primeiroAviso = false) => {
         const decorridoMs = Date.now() - inicioChamadaIA;
         const segundos = Math.floor(decorridoMs / 1000);
-        const porcentagem = Math.min(92, Math.max(25, Math.round((decorridoMs / TEMPO_LIMITE_MS) * 95)));
+        const porcentagem = Math.min(94, Math.max(85, Math.round((decorridoMs / TEMPO_LIMITE_MS) * 95)));
         painelProgresso.atualizar({
-          mensagem: "A IA está demorando mais do que o normal para responder...",
+          mensagem: "Passou de 20s — a IA está finalizando seu roteiro…",
           detalhe:
-            "Roteiros mais longos ou horários de pico podem levar um pouco mais. Continuamos aguardando automaticamente.",
+            "Roteiros mais detalhados ou horários de pico podem levar um pouco mais. Você pode aguardar ou cancelar para ajustar os dados.",
           progresso: porcentagem,
+          etapaAtiva: 3,
           modo: "ia-lenta",
           textoProgresso: `${segundos}s · aguardando IA`,
+          anuncio: primeiroAviso
+            ? "A geração passou de 20 segundos e continua em andamento. Você pode aguardar ou cancelar."
+            : undefined,
         });
       };
-      atualizarProgressoIaLenta();
-      intervaloIaLenta = setInterval(atualizarProgressoIaLenta, 1000);
+      atualizarProgressoIaLenta(true);
+      intervaloIaLenta = setInterval(() => atualizarProgressoIaLenta(false), 1000);
     }, LIMIAR_IA_LENTA_MS);
 
     try {
@@ -503,15 +536,18 @@ async function executarGeracaoRoteiro(pedido) {
           clearTimeout(temporizadorTimeout);
           clearTimeout(temporizadorIaLenta);
           clearInterval(intervaloIaLenta);
+          for (const t of timersEtapas) clearTimeout(t);
           invalidarServidorAcordado();
           await acordarServidorComPainel(() => painelProgresso, { atualizarBotao: true, signal: op.sinal });
           definirOcupado(true, "ia");
           painelProgresso.atualizar({
-            mensagem: "Servidor acordado! Gerando seu roteiro com IA...",
+            mensagem: "Servidor acordado! Gerando seu roteiro…",
             detalhe: "Tentando de novo automaticamente o seu pedido.",
-            progresso: null,
+            progresso: 15,
+            etapaAtiva: 0,
             modo: "normal",
-            textoProgresso: "Conectado",
+            textoProgresso: "Etapa 1 de 4",
+            anuncio: "Servidor acordado. Reiniciando a geração do roteiro.",
           });
           return dispararPedidoIA(true);
         }
@@ -552,6 +588,7 @@ async function executarGeracaoRoteiro(pedido) {
       clearTimeout(temporizadorTimeout);
       clearTimeout(temporizadorIaLenta);
       clearInterval(intervaloIaLenta);
+      for (const t of timersEtapas) clearTimeout(t);
       op.sinal.removeEventListener("abort", aoCancelarOp);
     }
   };
