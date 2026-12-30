@@ -232,12 +232,11 @@ export function renderizarEstadoVazio(resultadoEl, aoCarregarExemplo) {
 
   resultadoEl.replaceChildren(
     el("h2", { classe: "visualmente-oculto", texto: "Resultado do Roteiro", attrs: { id: "titulo-resultado" } }),
-    el("div", { classe: "banner-chamada", attrs: { id: "vazio" } }, [
+    el("div", { classe: "banner-chamada banner-chamada-compacto", attrs: { id: "vazio" } }, [
       el("div", { classe: "banner-chamada-texto" }, [
-        el("span", { classe: "badge-tag badge-banner", texto: "Seu Roteiro Sob Medida" }),
-        el("h3", { classe: "titulo-banner", texto: "Pronto para Decolar?" }),
+        el("h3", { classe: "titulo-banner", texto: "Prefere testar antes de preencher?" }),
         el("p", {
-          texto: "Preencha os campos acima ou carregue um roteiro completo agora para explorar a programação dia a dia, o painel de orçamento e a lista de bagagem.",
+          texto: "Carregue um roteiro completo de Lisboa para explorar os dias, o painel de orçamento e a lista de bagagem.",
         }),
         el("div", { classe: "banner-chamada-acoes" }, [btnExemploVazio]),
       ]),
@@ -275,9 +274,22 @@ export function renderizarEstadoSemDados(resultadoEl, { titulo, mensagem, dica, 
 }
 
 export function irParaFormulario() {
+  const formEl = document.getElementById("form-roteiro");
+  const toggleBtn = document.getElementById("toggle-formulario");
+  if (formEl && formEl.hidden) {
+    formEl.hidden = false;
+    if (toggleBtn) {
+      toggleBtn.setAttribute("aria-expanded", "true");
+      toggleBtn.textContent = "Recolher formulário";
+    }
+  }
   const destinoInput = document.getElementById("destino");
   const secaoForm = document.getElementById("planejador");
-  if (secaoForm) secaoForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  const prefereMovimentoReduzido =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (secaoForm) secaoForm.scrollIntoView({ behavior: prefereMovimentoReduzido ? "auto" : "smooth", block: "start" });
   if (destinoInput) setTimeout(() => destinoInput.focus(), 250);
 }
 
@@ -903,6 +915,23 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
     ]),
   ]);
 
+  const ehExemploPronto = Number(dados.tempo_s) <= 0;
+  let faixaExemplo = null;
+  if (ehExemploPronto) {
+    const btnPersonalizar = el("button", {
+      classe: "btn btn-contorno btn-pequeno",
+      texto: "Personalizar este destino",
+      attrs: { type: "button" },
+    });
+    btnPersonalizar.addEventListener("click", irParaFormulario);
+    faixaExemplo = el("div", { classe: "faixa-exemplo-pronto" }, [
+      el("span", { texto: "Roteiro de exemplo pronto — quer mudar dias, época ou orçamento?" }),
+      btnPersonalizar,
+    ]);
+  }
+
+  const acoesTopoEl = el("div", { classe: "acoes-roteiro" }, [botaoCopiarTexto, botaoWhatsApp, botaoImprimir, menuMais]);
+
   blocos.push(
     el("article", { classe: "cartao" }, [
       el("div", { classe: "cabecalho-roteiro" }, [
@@ -913,20 +942,20 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
             el("span", { classe: "badge-tag badge-popular", texto: rotuloTelemetria(dados) }),
           ]),
         ]),
-        el("div", { classe: "acoes-roteiro" }, [botaoCopiarTexto, botaoWhatsApp, botaoImprimir, menuMais]),
+        acoesTopoEl,
       ]),
+      faixaExemplo,
       el("p", { texto: roteiro.resumo }),
       auditoria,
-    ])
+    ].filter(Boolean))
   );
 
   blocos.push(
     el("aside", { classe: "aviso-estimativa", attrs: { role: "note", "aria-label": "Aviso sobre estimativas" } }, [
-      el("p", { classe: "aviso-estimativa-titulo", texto: "Aviso importante antes de reservar" }),
       el("p", {
         classe: "aviso-estimativa-texto",
         texto:
-          "Os preços e informações deste roteiro são estimativas feitas por inteligência artificial e podem estar errados ou desatualizados. O orçamento não inclui passagens de ida e volta. Confirme sempre os valores reais antes de reservar.",
+          "Estimativas de IA (sem passagens aéreas) — confirme valores e horários reais antes de reservar.",
       }),
     ])
   );
@@ -990,11 +1019,23 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
   });
   botaoFixoSalvarCompartilhar.addEventListener("click", compartilharViaWhatsApp);
 
-  blocos.push(
-    el("div", { classe: "barra-acao-fixa", attrs: { role: "region", "aria-label": "Ação rápida do roteiro" } }, [
-      botaoFixoSalvarCompartilhar,
-    ])
-  );
+  const barraFixa = el("div", { classe: "barra-acao-fixa", attrs: { role: "region", "aria-label": "Ação rápida do roteiro" } }, [
+    botaoFixoSalvarCompartilhar,
+  ]);
+
+  if (typeof IntersectionObserver === "function") {
+    barraFixa.hidden = true;
+    const observadorAcoes = new IntersectionObserver(
+      (entradas) => {
+        const topoVisivel = entradas.some((e) => e.isIntersecting);
+        barraFixa.hidden = topoVisivel;
+      },
+      { threshold: 0.1 }
+    );
+    observadorAcoes.observe(acoesTopoEl);
+  }
+
+  blocos.push(barraFixa);
 
   resultadoEl.replaceChildren(
     el("h2", { classe: "visualmente-oculto", texto: "Resultado", attrs: { id: "titulo-resultado" } }),

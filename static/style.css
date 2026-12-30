@@ -746,6 +746,30 @@ input, textarea, fieldset, button {
   color: var(--coral-erro);
 }
 .campo-erro[hidden] { display: none; }
+.dica-contextual {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ok);
+}
+.dica-contextual[hidden] { display: none; }
+.faixa-exemplo-pronto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  margin: var(--s-3) 0;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-12);
+  background: var(--selecao-fundo);
+  border: 1px solid var(--borda-forte);
+  font-size: 0.875rem;
+  color: var(--texto);
+}
+.banner-chamada-compacto {
+  padding: var(--s-6) var(--s-6);
+}
 
 .campo-mindora {
   display: flex;

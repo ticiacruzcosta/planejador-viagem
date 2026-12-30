@@ -12,8 +12,8 @@
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/hero-viagem.jpg" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="/style.css?v=11">
-  <script type="module" src="/js/main.js?v=11" defer></script>
+  <link rel="stylesheet" href="/style.css?v=12">
+  <script type="module" src="/js/main.js?v=12" defer></script>
   <script nomodule src="/js/navegador-antigo.js" defer></script>
 </head>
 <body>
@@ -186,6 +186,7 @@
                   <button type="button" class="chip-sugestao" data-epoca-rapida="feriado prolongado" aria-pressed="false">Feriado</button>
                 </div>
                 <p id="erro-epoca" class="campo-erro" role="alert" hidden></p>
+                <p id="dica-hero-epoca" class="dica-contextual" hidden>Destino preenchido — informe a época para gerar seu roteiro.</p>
               </div>
             </div>
 
@@ -305,7 +306,7 @@
                   <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/>
                   <path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
-                <span><strong id="resumo-diaria">Equivale a R$ 600,00 por pessoa/dia</strong> · Hospedagem, alimentação, passeios e transporte local. Não inclui passagens de ida e volta — preços e informações são estimativas de IA e podem estar errados.</span>
+                <span><strong id="resumo-diaria">Equivale a R$ 600,00 por pessoa/dia</strong> · Hospedagem, alimentação, passeios e transporte local (sem passagens).</span>
               </p>
 
               <button id="botao-gerar" class="btn btn-escuro btn-submit" type="submit">
@@ -394,11 +395,10 @@
     <!-- ==================== RESULTADO DO ROTEIRO ==================== -->
     <section id="resultado" class="resultado" aria-live="polite" aria-busy="false" aria-labelledby="titulo-resultado">
       <h2 id="titulo-resultado" class="visualmente-oculto">Resultado do Roteiro</h2>
-      <div id="vazio" class="banner-chamada">
+      <div id="vazio" class="banner-chamada banner-chamada-compacto">
         <div class="banner-chamada-texto">
-          <span class="badge-tag badge-banner">Seu Roteiro Sob Medida</span>
-          <h3 class="titulo-banner">Pronto para Decolar?</h3>
-          <p>Preencha os campos acima ou carregue um roteiro completo agora para explorar a programação dia a dia, o painel de orçamento e a lista de bagagem.</p>
+          <h3 class="titulo-banner">Prefere testar antes de preencher?</h3>
+          <p>Carregue um roteiro completo de Lisboa para explorar os dias, o painel de orçamento e a lista de bagagem.</p>
           <div class="banner-chamada-acoes">
             <button type="button" id="botao-vazio-exemplo" class="btn btn-banner-claro">
               <span>Ver exemplo de Lisboa agora</span>

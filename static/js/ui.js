@@ -464,8 +464,17 @@ export function criarControladorFormulario(refs) {
   }
 
   if (formHeroRapido && heroDestinoInput) {
+    const dicaHeroEpoca = document.getElementById("dica-hero-epoca");
+    const campoEpocaEl = document.getElementById("epoca");
+    if (campoEpocaEl && dicaHeroEpoca) {
+      campoEpocaEl.addEventListener("input", () => {
+        if (campoEpocaEl.value.trim().length > 0) dicaHeroEpoca.hidden = true;
+      });
+    }
+
     formHeroRapido.addEventListener("submit", (ev) => {
       ev.preventDefault();
+      definirFormularioRecolhido(false);
       const valor = heroDestinoInput.value.trim();
       const campoDestino = document.getElementById("destino");
       const campoEpoca = document.getElementById("epoca");
@@ -473,9 +482,16 @@ export function criarControladorFormulario(refs) {
       if (campoDestino && valor) {
         campoDestino.value = valor;
         campoDestino.dispatchEvent(new Event("input", { bubbles: true }));
+        if (dicaHeroEpoca && (!campoEpoca || campoEpoca.value.trim().length < 2)) {
+          dicaHeroEpoca.hidden = false;
+        }
       }
       if (secaoPlanejador) {
-        secaoPlanejador.scrollIntoView({ behavior: "smooth", block: "start" });
+        const prefereMovimentoReduzido =
+          typeof window !== "undefined" &&
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        secaoPlanejador.scrollIntoView({ behavior: prefereMovimentoReduzido ? "auto" : "smooth", block: "start" });
       }
       setTimeout(() => {
         if (valor && campoEpoca) campoEpoca.focus();
