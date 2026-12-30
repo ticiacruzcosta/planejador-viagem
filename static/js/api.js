@@ -6,10 +6,10 @@ import { NOMES_CAMPOS } from "./dom.js";
 
 export const TEMPO_LIMITE_MS = 120_000;
 export const TEMPO_LIMITE_EXEMPLO_MS = 15_000;
-export const LIMIAR_ACORDAR_SERVIDOR_MS = 3_500;
-export const TEMPO_MAXIMO_ACORDAR_MS = 65_000;
-export const TIMEOUT_PING_SAUDE_MS = 20_000;
-export const INTERVALO_TENTATIVA_ACORDAR_MS = 3_000;
+const LIMIAR_ACORDAR_SERVIDOR_MS = 3_500;
+const TEMPO_MAXIMO_ACORDAR_MS = 65_000;
+const TIMEOUT_PING_SAUDE_MS = 20_000;
+const INTERVALO_TENTATIVA_ACORDAR_MS = 3_000;
 export const LIMIAR_IA_LENTA_MS = 14_000;
 export const JANELA_SERVIDOR_ACORDADO_MS = 10 * 60_000;
 
@@ -33,7 +33,7 @@ export function gerarChaveIdempotencia(pedido) {
   return `idem-${janelaMinuto}-${(hash >>> 0).toString(16)}`;
 }
 
-export class ErroRequisicao extends Error {
+class ErroRequisicao extends Error {
   constructor(tipo, mensagem, opcoes = {}) {
     super(mensagem);
     this.name = "ErroRequisicao";
@@ -45,8 +45,15 @@ export class ErroRequisicao extends Error {
   }
 }
 
-export function navegarEstaOffline() {
+function navegarEstaOffline() {
   return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+const MSG_OFFLINE =
+  "Você está sem internet. Verifique o Wi-Fi ou os dados móveis e toque em “Tentar de novo” quando a conexão voltar. Roteiros já abertos continuam disponíveis nesta página.";
+
+export function criarErroOffline(mensagem = MSG_OFFLINE) {
+  return new ErroRequisicao("offline", mensagem, { titulo: "Sem conexão com a internet" });
 }
 
 export async function verificarSaude(signal) {
@@ -109,11 +116,7 @@ export async function garantirServidorAcordado({
   tempos = {},
 } = {}) {
   if (navegarEstaOffline()) {
-    throw new ErroRequisicao(
-      "rede",
-      "Você parece estar sem conexão com a internet. Verifique sua rede e tente de novo.",
-      { titulo: "Sem conexão com a internet" }
-    );
+    throw criarErroOffline();
   }
 
   const limiarAcordarMs = tempos.limiarAcordarMs ?? LIMIAR_ACORDAR_SERVIDOR_MS;
@@ -151,10 +154,8 @@ export async function garantirServidorAcordado({
         throw new DOMException("Operação cancelada", "AbortError");
       }
       if (navegarEstaOffline()) {
-        throw new ErroRequisicao(
-          "rede",
-          "A conexão com a internet caiu enquanto aguardávamos o servidor. Verifique sua rede e tente de novo.",
-          { titulo: "Erro de rede" }
+        throw criarErroOffline(
+          "A conexão com a internet caiu enquanto aguardávamos o servidor. Verifique o Wi-Fi ou os dados móveis e toque em “Tentar de novo” quando a conexão voltar."
         );
       }
 
@@ -201,11 +202,7 @@ export async function garantirServidorAcordado({
         }
         // Timeout do ping ou falha transitória enquanto o Render sobe a instância
         if (navegarEstaOffline()) {
-          throw new ErroRequisicao(
-            "rede",
-            "Sem conexão com a internet. Verifique sua rede e tente de novo.",
-            { titulo: "Erro de rede" }
-          );
+          throw criarErroOffline();
         }
         deveTentarNovamente = true;
       } finally {
@@ -365,7 +362,7 @@ export function interpretarErroExcecao(erro) {
     return {
       tipo: erro.tipo,
       titulo: erro.titulo,
-      mensagem: erro.mensagem,
+      mensagem: erro.message,
       itens: erro.itens,
       podeTentarDeNovo: erro.podeTentarDeNovo,
       retryAfterS: erro.retryAfterS,
@@ -383,10 +380,22 @@ export function interpretarErroExcecao(erro) {
     };
   }
 
+  if (navegarEstaOffline()) {
+    return {
+      tipo: "offline",
+      titulo: "Sem conexão com a internet",
+      mensagem: MSG_OFFLINE,
+      itens: [],
+      podeTentarDeNovo: true,
+      retryAfterS: 0,
+    };
+  }
+
   return {
     tipo: "rede",
-    titulo: "Erro de rede",
-    mensagem: "Sem conexão com o servidor. Verifique sua internet e toque em “Tentar de novo”.",
+    titulo: "Erro de rede: não conseguimos falar com o servidor",
+    mensagem:
+      "A conexão falhou no meio do caminho. Pode ser instabilidade na sua internet ou no servidor. Toque em “Tentar de novo”; se o problema continuar, aguarde alguns minutos ou veja um roteiro de exemplo.",
     itens: [],
     podeTentarDeNovo: true,
     retryAfterS: 0,

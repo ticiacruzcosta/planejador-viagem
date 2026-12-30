@@ -67,6 +67,27 @@ export function renderizarEsqueleto(
     trilhoProgresso.setAttribute("aria-valuenow", String(Math.round(progressoInicial)));
   }
 
+  let rodapeAcoes = null;
+  if (typeof opcoes === "object" && typeof opcoes.aoCancelar === "function") {
+    const btnCancelar = el("button", {
+      classe: "btn btn-contorno btn-pequeno",
+      texto: opcoes.rotuloCancelar || "Cancelar",
+      attrs: { type: "button" },
+    });
+    btnCancelar.addEventListener("click", () => {
+      btnCancelar.disabled = true;
+      btnCancelar.textContent = "Cancelando...";
+      opcoes.aoCancelar();
+    });
+    rodapeAcoes = el("div", { classe: "progresso-acoes" }, [
+      el("p", {
+        classe: "progresso-dica",
+        texto: "Você pode continuar navegando pela página enquanto isso ou cancelar para ajustar os dados.",
+      }),
+      btnCancelar,
+    ]);
+  }
+
   const painelProgresso = el(
     "div",
     {
@@ -77,6 +98,7 @@ export function renderizarEsqueleto(
       el("div", { classe: "progresso-cabecalho" }, [tituloStatus, rotuloProgresso]),
       trilhoProgresso,
       textoDetalhe,
+      rodapeAcoes,
     ]
   );
 
@@ -114,7 +136,7 @@ export function renderizarEsqueleto(
   }
 
   resultadoEl.replaceChildren(
-    el("h2", { classe: "visualmente-oculto", texto: "Carregando roteiro" }),
+    el("h2", { classe: "visualmente-oculto", texto: "Carregando roteiro", attrs: { id: "titulo-resultado" } }),
     ...blocos
   );
   resultadoEl.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -162,6 +184,42 @@ export function renderizarEstadoVazio(resultadoEl, aoCarregarExemplo) {
       ]),
     ])
   );
+}
+
+/**
+ * Estado genérico de "sem dados": explica o que aconteceu e oferece ações.
+ * @param {HTMLElement} resultadoEl
+ * @param {{ titulo: string, mensagem: string, dica?: string,
+ *           acoes?: Array<{ rotulo: string, aoClicar: () => void, principal?: boolean }> }} opcoes
+ */
+export function renderizarEstadoSemDados(resultadoEl, { titulo, mensagem, dica, acoes = [] }) {
+  const botoes = acoes.filter(Boolean).map(({ rotulo, aoClicar, principal }) => {
+    const btn = el("button", {
+      classe: `btn btn-pequeno ${principal ? "btn-escuro" : "btn-contorno"}`,
+      texto: rotulo,
+      attrs: { type: "button" },
+    });
+    btn.addEventListener("click", aoClicar);
+    return btn;
+  });
+
+  resultadoEl.replaceChildren(
+    el("h2", { classe: "visualmente-oculto", texto: "Resultado do Roteiro", attrs: { id: "titulo-resultado" } }),
+    el("article", { classe: "cartao estado-sem-dados", attrs: { role: "status" } }, [
+      el("span", { classe: "estado-sem-dados-icone", attrs: { "aria-hidden": "true" } }),
+      el("h3", { classe: "estado-sem-dados-titulo", texto: titulo }),
+      el("p", { classe: "estado-sem-dados-texto", texto: mensagem }),
+      dica ? el("p", { classe: "dica", texto: dica }) : null,
+      botoes.length ? el("div", { classe: "estado-sem-dados-acoes" }, botoes) : null,
+    ])
+  );
+}
+
+export function irParaFormulario() {
+  const destinoInput = document.getElementById("destino");
+  const secaoForm = document.getElementById("planejador");
+  if (secaoForm) secaoForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (destinoInput) setTimeout(() => destinoInput.focus(), 250);
 }
 
 function criarFiltroDeDias(resultadoEl, dias) {
@@ -222,7 +280,7 @@ function criarFiltroDeDias(resultadoEl, dias) {
   ]);
 }
 
-function painelOrcamento(orc, totalOriginal, aoRestaurar) {
+function painelOrcamento(orc, totalOriginal, aoRestaurar, totalAtividades = 0) {
   const sobrou = orc.diferenca_brl >= 0;
   const usado = Math.max(0, orc.percentual_usado);
   const economia = Math.max(0, totalOriginal - orc.total_brl);
@@ -231,9 +289,11 @@ function painelOrcamento(orc, totalOriginal, aoRestaurar) {
   preenchimento.style.width = `${Math.min(usado, 100)}%`;
 
   const fatias = [];
+  const partesGrafico = [];
   const legendaItens = Object.entries(ROTULOS_CATEGORIA).map(([chave, rotulo]) => {
     const valor = orc.por_categoria[chave] || 0;
     const fatia = orc.total_brl > 0 ? Math.round((valor / orc.total_brl) * 100) : 0;
+    partesGrafico.push(`${rotulo}: ${brl(valor)} (${fatia}%)`);
     if (valor > 0 && orc.total_brl > 0) {
       const seg = el("div", {
         classe: `seg-fatia seg-${chave}`,
@@ -250,10 +310,14 @@ function painelOrcamento(orc, totalOriginal, aoRestaurar) {
       el("span", { classe: "legenda-valor", texto: `${brl(valor)} · ${fatia}%` }),
     ]);
   });
+  const descricaoGrafico = `Distribuição do orçamento por categoria: ${partesGrafico.join(", ")}.`;
 
-  const notaSimulador = estado.atividadesExcluidas.size > 0
-    ? `Simulação ativa: ${estado.atividadesExcluidas.size} atividade(s) desmarcada(s) do cálculo.`
-    : "Dica: desmarque atividades nos dias abaixo para simular quanto você economiza no orçamento.";
+  const todasDesmarcadas = totalAtividades > 0 && estado.atividadesExcluidas.size >= totalAtividades;
+  const notaSimulador = todasDesmarcadas
+    ? "Todas as atividades estão desmarcadas: o total abaixo considera só a hospedagem. Marque de novo as atividades que quiser ou toque em “Restaurar todas as atividades”."
+    : estado.atividadesExcluidas.size > 0
+      ? `Simulação ativa: ${estado.atividadesExcluidas.size} atividade(s) desmarcada(s) do cálculo.`
+      : "Dica: desmarque atividades nos dias abaixo para simular quanto você economiza no orçamento.";
 
   let seloEconomia = null;
   if (estado.atividadesExcluidas.size > 0 && economia > 0) {
@@ -298,7 +362,7 @@ function painelOrcamento(orc, totalOriginal, aoRestaurar) {
     ]),
     el("div", { classe: "uso" }, [
       el("div", { classe: "barra-topo" }, [
-        el("span", { texto: "Uso do orçamento" }),
+        el("span", { texto: orc.dentro_do_orcamento ? "Uso do orçamento" : "Uso do orçamento (acima do teto)" }),
         el("span", { texto: `${orc.percentual_usado.toLocaleString("pt-BR")}%` }),
       ]),
       el("div", {
@@ -309,13 +373,21 @@ function painelOrcamento(orc, totalOriginal, aoRestaurar) {
           "aria-valuemin": "0",
           "aria-valuemax": "100",
           "aria-valuenow": String(Math.min(Math.round(usado), 100)),
+          "aria-valuetext": `${orc.percentual_usado.toLocaleString("pt-BR")}% usado, ${orc.dentro_do_orcamento ? "dentro do planejado" : "acima do orçamento"}`,
         },
       }, [preenchimento]),
     ]),
     el("h4", { texto: "Distribuição por categoria" }),
-    el("div", { classe: "barra-segmentada", attrs: { "aria-hidden": "true" } }, fatias),
+    el("div", {
+      classe: "barra-segmentada",
+      attrs: { role: "img", "aria-label": descricaoGrafico },
+    }, fatias),
     el("ul", { classe: "legenda-categorias" }, legendaItens),
-    el("p", { classe: "nota-estimativa", texto: "Valores são estimativas geradas por IA (sem passagens de ida e volta). Confira preços reais antes de reservar." }),
+    el("p", {
+      classe: "nota-estimativa",
+      texto:
+        "Os preços e informações são estimativas geradas por IA e podem estar errados. O orçamento não inclui passagens — confirme os valores reais antes de reservar.",
+    }),
   ].filter(Boolean));
 }
 
@@ -423,7 +495,13 @@ function cartaoDia(dia, destino, aoAlterarSimulacao) {
 
   const conteudoPeriodos = periodos.length
     ? [el("div", { classe: "dia-timeline" }, periodos)]
-    : [el("p", { classe: "dica", texto: "Nenhuma atividade programada para este dia." })];
+    : [
+        el("p", {
+          classe: "estado-vazio-mini",
+          texto:
+            "Nenhuma atividade programada para este dia. Aproveite para descansar ou explorar por conta própria — se preferir um dia mais cheio, gere o roteiro de novo com ritmo “intenso”.",
+        }),
+      ];
 
   const corpoDia = el("div", { classe: "dia-corpo" }, [
     ...conteudoPeriodos,
@@ -453,6 +531,7 @@ function cartaoBagagem(itensBase, aoSalvar) {
     const total = todos.length;
     const prontos = todos.filter((i) => estado.bagagemMarcada.has(i.texto)).length;
     const pct = total > 0 ? Math.round((prontos / total) * 100) : 0;
+    const listaVazia = total === 0;
 
     const seloProgresso = el("span", {
       classe: "badge-tag badge-premium",
@@ -565,11 +644,17 @@ function cartaoBagagem(itensBase, aoSalvar) {
     container.replaceChildren(
       el("div", { classe: "bagagem-topo" }, [
         el("h3", { texto: "O que levar na mala" }),
-        seloProgresso,
-      ]),
+        listaVazia ? null : seloProgresso,
+      ].filter(Boolean)),
       el("p", { classe: "dica", texto: "Sugestões práticas para o clima da época escolhida e o estilo da sua viagem." }),
-      barraTrilho,
-      listaUl,
+      listaVazia ? null : barraTrilho,
+      listaVazia
+        ? el("p", {
+            classe: "estado-vazio-mini",
+            texto:
+              "Nenhuma sugestão de bagagem veio com este roteiro. Use o campo abaixo para montar sua própria lista — ela fica salva neste navegador.",
+          })
+        : listaUl,
       el("div", { classe: "form-bagagem-extra" }, [
         el("div", { classe: "input-box" }, [campoNovoItem]),
         btnAdicionar,
@@ -582,9 +667,26 @@ function cartaoBagagem(itensBase, aoSalvar) {
 }
 
 export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoes = { rolar: true }) {
-  const { aoSalvar, aoLimpar } = callbacks;
+  const { aoSalvar, aoLimpar, aoTentarDeNovo } = callbacks;
   const { roteiro, avisos = [], checklist_bagagem: bagagem = [] } = dados;
   const blocos = [];
+
+  if (!Array.isArray(roteiro.dias) || roteiro.dias.length === 0) {
+    renderizarEstadoSemDados(resultadoEl, {
+      titulo: "Este roteiro veio sem programação",
+      mensagem: `Não recebemos nenhum dia de atividades para “${roteiro.destino || pedido.destino}”. Isso pode acontecer quando o destino é muito específico ou o orçamento é baixo para o período escolhido.`,
+      dica: "Você pode gerar de novo, escrever o destino de outro jeito (ex.: “Cidade, País”) ou aumentar o orçamento.",
+      acoes: [
+        typeof aoTentarDeNovo === "function" ? { rotulo: "Gerar de novo", aoClicar: aoTentarDeNovo, principal: true } : null,
+        { rotulo: "Ajustar a viagem", aoClicar: irParaFormulario, principal: typeof aoTentarDeNovo !== "function" },
+        typeof aoLimpar === "function" ? { rotulo: "Limpar este roteiro", aoClicar: aoLimpar } : null,
+      ],
+    });
+    if (opcoes.rolar) resultadoEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  const totalAtividades = roteiro.dias.reduce((soma, dia) => soma + (dia.atividades || []).length, 0);
 
   const botaoCompartilhar = el("button", {
     classe: "btn btn-contorno btn-pequeno",
@@ -644,12 +746,7 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
     texto: "Editar viagem",
     attrs: { type: "button" },
   });
-  botaoEditar.addEventListener("click", () => {
-    const destinoInput = document.getElementById("destino");
-    const secaoForm = document.getElementById("planejador");
-    if (secaoForm) secaoForm.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (destinoInput) setTimeout(() => destinoInput.focus(), 250);
-  });
+  botaoEditar.addEventListener("click", irParaFormulario);
 
   const botaoBaixar = el("button", {
     classe: "btn btn-escuro btn-pequeno",
@@ -696,6 +793,17 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
     ])
   );
 
+  blocos.push(
+    el("aside", { classe: "aviso-estimativa", attrs: { role: "note", "aria-label": "Aviso sobre estimativas" } }, [
+      el("p", { classe: "aviso-estimativa-titulo", texto: "Aviso importante antes de reservar" }),
+      el("p", {
+        classe: "aviso-estimativa-texto",
+        texto:
+          "Os preços e informações deste roteiro são estimativas feitas por inteligência artificial e podem estar errados ou desatualizados. O orçamento não inclui passagens de ida e volta. Confirme sempre os valores reais antes de reservar.",
+      }),
+    ])
+  );
+
   if (avisos.length) {
     blocos.push(
       el("div", { classe: "alerta alerta-aviso", attrs: { role: "status" } }, [
@@ -706,7 +814,7 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
   }
 
   const containerOrcamento = el("div", { attrs: { id: "container-orcamento" } }, [
-    painelOrcamento(orcInicial, totalOriginal, restaurarAtividades),
+    painelOrcamento(orcInicial, totalOriginal, restaurarAtividades, totalAtividades),
   ]);
   blocos.push(containerOrcamento);
 
@@ -718,15 +826,13 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
     cartaoDia(dia, roteiro.destino, () => {
       aoSalvar();
       containerOrcamento.replaceChildren(
-        painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro), totalOriginal, restaurarAtividades)
+        painelOrcamento(calcularOrcamentoAtivo(pedido, roteiro), totalOriginal, restaurarAtividades, totalAtividades)
       );
     })
   );
   blocos.push(el("section", { classe: "cartao cartao-dias", attrs: { "aria-label": "Programação dia a dia" } }, blocosDias));
 
-  if (bagagem.length || estado.bagagemExtra.length) {
-    blocos.push(cartaoBagagem(bagagem, aoSalvar));
-  }
+  blocos.push(cartaoBagagem(bagagem, aoSalvar));
 
   if (Array.isArray(roteiro.dicas_gerais) && roteiro.dicas_gerais.length) {
     blocos.push(
@@ -737,7 +843,10 @@ export function renderizarResultado(resultadoEl, pedido, dados, callbacks, opcoe
     );
   }
 
-  resultadoEl.replaceChildren(el("h2", { classe: "visualmente-oculto", texto: "Resultado" }), ...blocos);
+  resultadoEl.replaceChildren(
+    el("h2", { classe: "visualmente-oculto", texto: "Resultado", attrs: { id: "titulo-resultado" } }),
+    ...blocos
+  );
   if (opcoes.rolar) {
     resultadoEl.scrollIntoView({ behavior: "smooth", block: "start" });
   }

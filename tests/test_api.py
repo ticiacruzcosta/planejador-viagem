@@ -29,10 +29,19 @@ def test_erro_da_api_vira_502_sem_vazar_detalhes(caplog):
 
 
 def test_resposta_invalida_da_ia_vira_502():
-    http = criar_cliente_http(ClienteFalso("desculpe, não consigo"))
+    # A IA erra duas vezes seguidas (1ª tentativa + 1 repetição): só então vira 502.
+    http = criar_cliente_http(ClienteFalso("desculpe, não consigo", ""))
     resposta = http.post("/api/roteiro", json=pedido_valido())
     assert resposta.status_code == 502
     assert "JSON" not in resposta.text
+
+
+def test_json_quebrado_da_ia_e_repetido_uma_vez_e_se_recupera():
+    falso = ClienteFalso("{ quebrado", roteiro_json(dias=2))
+    http = criar_cliente_http(falso)
+    resposta = http.post("/api/roteiro", json=pedido_valido())
+    assert resposta.status_code == 200
+    assert len(falso.chamadas) == 2
 
 
 def test_sem_chave_devolve_503():

@@ -63,15 +63,23 @@ async def gerar_roteiro(pedido: PedidoRoteiro, cliente: ClienteIA) -> RespostaRo
 
     # 1ª tentativa. Se falhar aqui, o erro sobe e vira 502.
     texto = await cliente.gerar(PROMPT_SISTEMA, mensagens)
-    roteiro = interpretar_roteiro(texto)
-    problemas = verificar_roteiro(roteiro, pedido)
     tentativas = 1
+    try:
+        roteiro = interpretar_roteiro(texto)
+    except ErroRespostaInvalida:
+        # Caso de borda: a IA devolveu JSON quebrado/vazio ou fora do schema.
+        # Em vez de falhar de cara, repetimos o pedido UMA vez (se falhar de novo, sobe o erro).
+        logger.warning("Resposta da IA inválida; repetindo o pedido uma vez.")
+        tentativas = 2
+        texto = await cliente.gerar(PROMPT_SISTEMA, mensagens)
+        roteiro = interpretar_roteiro(texto)
+    problemas = verificar_roteiro(roteiro, pedido)
     corrigido = False
     avisos: list[str] = []
 
     # Correção: no máximo UMA vez (if, não while).
     if problemas:
-        tentativas = 2
+        tentativas += 1
         logger.info("Roteiro com problemas, pedindo correção: %s", problemas)
         mensagens_correcao: list[Mensagem] = [
             *mensagens,
@@ -93,8 +101,8 @@ async def gerar_roteiro(pedido: PedidoRoteiro, cliente: ClienteIA) -> RespostaRo
     duracao_s = round(time.perf_counter() - inicio, 2)
 
     logger.info(
-        "roteiro_concluido destino=%r dias=%d tentativas=%d corrigido=%s avisos=%d tempo_s=%.2f",
-        pedido.destino,
+        # Privacidade: não registramos o destino nem textos digitados pelo usuário.
+        "roteiro_concluido dias=%d tentativas=%d corrigido=%s avisos=%d tempo_s=%.2f",
         pedido.dias,
         tentativas,
         corrigido,

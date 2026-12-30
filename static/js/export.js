@@ -14,7 +14,7 @@ export function gerarMarkdown({ pedido, dados }) {
     "",
     roteiro.resumo,
     "",
-    "> Os preços são estimativas geradas por IA e podem variar. O orçamento não inclui passagens de ida e volta.",
+    "> Aviso: preços e informações são estimativas geradas por IA e podem estar errados. O orçamento não inclui passagens de ida e volta — confirme sempre os valores reais antes de reservar.",
     "",
     "## Orçamento",
     "",

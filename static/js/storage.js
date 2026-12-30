@@ -25,7 +25,7 @@ export function pacoteEhValido(pacote) {
   );
 }
 
-export function normalizarPacoteParaV2(brutoObj) {
+function normalizarPacoteParaV2(brutoObj) {
   if (!pacoteEhValido(brutoObj)) return null;
   const dados = {
     ...brutoObj.dados,

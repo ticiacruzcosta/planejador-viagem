@@ -282,14 +282,19 @@ export function criarControladorFormulario(refs) {
     }
 
     caixaErro.replaceChildren(...filhos);
+    caixaErro.className = `alerta alerta-${opcoes.variante || "erro"}`;
+    caixaErro.dataset.tipo = opcoes.tipo || "";
     caixaErro.hidden = false;
-    caixaErro.focus();
+    if (opcoes.focar !== false) caixaErro.focus();
   };
 
   const esconderErro = () => {
     caixaErro.hidden = true;
+    caixaErro.dataset.tipo = "";
     caixaErro.replaceChildren();
   };
+
+  const tipoErroAtual = () => (caixaErro.hidden ? "" : caixaErro.dataset.tipo || "");
 
   /* Ligação dos eventos de formulário */
   observacoes.addEventListener("input", () => {
@@ -415,6 +420,7 @@ export function criarControladorFormulario(refs) {
     validarNoNavegador,
     mostrarErro,
     esconderErro,
+    tipoErroAtual,
     sincronizarChipsAtivos,
   };
 }

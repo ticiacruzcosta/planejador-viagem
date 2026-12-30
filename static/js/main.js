@@ -2,6 +2,7 @@
 
 import {
   buscarExemplo,
+  criarErroOffline,
   garantirServidorAcordado,
   gerarChaveIdempotencia,
   interpretarErroExcecao,
@@ -15,8 +16,15 @@ import {
   TEMPO_LIMITE_EXEMPLO_MS,
   TEMPO_LIMITE_MS,
 } from "./api.js";
+import { aoMudarConexao, configurarAvisoConexao, estaOffline } from "./conexao.js";
 import { el, mostrarToast } from "./dom.js";
-import { renderizarEsqueleto, renderizarEstadoVazio, renderizarResultado } from "./render.js";
+import {
+  irParaFormulario,
+  renderizarEsqueleto,
+  renderizarEstadoSemDados,
+  renderizarEstadoVazio,
+  renderizarResultado,
+} from "./render.js";
 import { estado, resetarInteracoes } from "./state.js";
 import {
   assinaturaHistorico,
@@ -63,6 +71,84 @@ configurarTecladoMovel();
 configurarTema(refs.toggleTema);
 configurarAcordeao();
 configurarScrollSpy();
+configurarAvisoConexao({ temRoteiroSalvo: () => Boolean(estado.ultimoRoteiro) });
+
+/* ------------------------------------------------------------------ */
+/* Operação em andamento: permite cancelar (pessoa ou queda de internet) */
+/* ------------------------------------------------------------------ */
+let operacaoAtual = null;
+let tentarDeNovoAposReconectar = null;
+
+function iniciarOperacao() {
+  const controle = new AbortController();
+  const operacao = {
+    sinal: controle.signal,
+    motivo: "",
+    cancelar(motivo = "usuario") {
+      if (controle.signal.aborted) return;
+      operacao.motivo = motivo;
+      controle.abort();
+    },
+  };
+  operacaoAtual = operacao;
+  return operacao;
+}
+
+function encerrarOperacao(operacao) {
+  if (operacaoAtual === operacao) operacaoAtual = null;
+}
+
+function checarCancelado(sinal) {
+  if (sinal.aborted) throw new DOMException("Operação cancelada", "AbortError");
+}
+
+function acaoSecundariaPara(tipo, destino) {
+  const verExemplo = { rotulo: "Ver roteiro de exemplo", aoClicar: () => carregarRoteiroDeExemplo(destino) };
+  if (tipo === "ia_fora_do_ar" || tipo === "rede") return verExemplo;
+  if (tipo === "offline" && estado.cacheExemplos.has(normalizarChaveExemplo(destino))) {
+    return { rotulo: "Ver exemplo já baixado", aoClicar: verExemplo.aoClicar };
+  }
+  return undefined;
+}
+
+/** Mostra uma falha traduzida, com “Tentar de novo” e ação alternativa quando fizer sentido. */
+function mostrarFalha(erroTraduzido, { aoTentarDeNovo, destino = "", tituloPadrao = "", semExemplo = false } = {}) {
+  const tentar = erroTraduzido.podeTentarDeNovo ? aoTentarDeNovo : undefined;
+  ctrlForm.mostrarErro(erroTraduzido.mensagem, erroTraduzido.itens, {
+    titulo: erroTraduzido.titulo || tituloPadrao,
+    aoTentarDeNovo: tentar,
+    acaoSecundaria: semExemplo ? undefined : acaoSecundariaPara(erroTraduzido.tipo, destino),
+    tipo: erroTraduzido.tipo,
+  });
+  tentarDeNovoAposReconectar = erroTraduzido.tipo === "offline" ? tentar || null : null;
+}
+
+function tratarCancelamento(motivo, aoTentarDeNovo, destino, mensagemOffline) {
+  if (motivo === "offline") {
+    mostrarFalha(interpretarErroExcecao(criarErroOffline(mensagemOffline)), { aoTentarDeNovo, destino });
+    return;
+  }
+  mostrarToast("Carregamento cancelado. Seus dados continuam no formulário.");
+}
+
+aoMudarConexao((online) => {
+  if (!online) {
+    // Interrompe na hora em vez de esperar o tempo limite da requisição.
+    if (operacaoAtual) operacaoAtual.cancelar("offline");
+    return;
+  }
+  if (ctrlForm.tipoErroAtual() === "offline") {
+    const tentar = tentarDeNovoAposReconectar;
+    tentarDeNovoAposReconectar = null;
+    ctrlForm.mostrarErro("A internet voltou. Toque em “Tentar de novo” para continuar de onde parou.", [], {
+      titulo: "Conexão restabelecida",
+      aoTentarDeNovo: tentar || undefined,
+      tipo: "reconectado",
+      variante: "ok",
+      focar: false,
+    });
+  }
+});
 
 function servidorEstaQuente() {
   return estado.servidorAcordadoEm > 0 && Date.now() - estado.servidorAcordadoEm < JANELA_SERVIDOR_ACORDADO_MS;
@@ -113,8 +199,8 @@ const callbacksResultado = {
   },
 };
 
-function exibirResultado(pedido, dados, opcoes = { rolar: true }) {
-  renderizarResultado(refs.resultado, pedido, dados, callbacksResultado, opcoes);
+function exibirResultado(pedido, dados, opcoes = { rolar: true }, extras = {}) {
+  renderizarResultado(refs.resultado, pedido, dados, { ...callbacksResultado, ...extras }, opcoes);
 }
 
 function atualizarBarraRecentes() {
@@ -165,8 +251,9 @@ function aplicarPacoteExemplo(pacote) {
   exibirResultado(pacote.pedido, pacote.dados);
 }
 
-async function acordarServidorComPainel(obterPainel, { atualizarBotao = true } = {}) {
+async function acordarServidorComPainel(obterPainel, { atualizarBotao = true, signal } = {}) {
   const resultado = await garantirServidorAcordado({
+    signal,
     aoAcordar: () => {
       if (atualizarBotao) definirOcupado(true, "acordando");
       const painel = obterPainel();
@@ -211,25 +298,45 @@ async function carregarRoteiroDeExemplo(destinoPreferido = "") {
     return;
   }
 
+  if (estaOffline()) {
+    mostrarFalha(interpretarErroExcecao(criarErroOffline()), {
+      aoTentarDeNovo: () => carregarRoteiroDeExemplo(destinoPreferido),
+      destino: consulta,
+      semExemplo: true,
+    });
+    return;
+  }
+
   const backupAnterior = estado.ultimoRoteiro;
+  const op = iniciarOperacao();
   let painelProgresso = null;
-  const garantirPainel = () => {
+  const garantirPainel = (mensagem = MSG_ACORDANDO_SERVIDOR, detalhe, modo = "acordando", progresso = 8) => {
     if (!painelProgresso) {
       painelProgresso = renderizarEsqueleto(refs.resultado, 3, {
-        mensagem: MSG_ACORDANDO_SERVIDOR,
-        detalhe: "Assim que o servidor responder, carregamos o roteiro de exemplo automaticamente.",
-        progresso: 8,
-        modo: "acordando",
+        mensagem,
+        detalhe: detalhe || "Assim que o servidor responder, carregamos o roteiro de exemplo automaticamente.",
+        progresso,
+        modo,
+        aoCancelar: () => op.cancelar("usuario"),
       });
     }
     return painelProgresso;
   };
 
   definirOcupado(true, "exemplo");
+  garantirPainel(
+    "Carregando roteiro de exemplo...",
+    "Buscando um roteiro completo para você explorar.",
+    "normal",
+    null
+  );
   let temporizador = null;
 
   const tentarBuscarExemplo = async (jaRetentouAposAcordar = false) => {
+    checarCancelado(op.sinal);
     const controle = new AbortController();
+    const aoCancelarOp = () => controle.abort();
+    op.sinal.addEventListener("abort", aoCancelarOp, { once: true });
     temporizador = setTimeout(() => controle.abort(), TEMPO_LIMITE_EXEMPLO_MS);
 
     try {
@@ -239,7 +346,7 @@ async function carregarRoteiroDeExemplo(destinoPreferido = "") {
         if ([502, 503, 504].includes(resposta.status) && !ehJsonApi && !jaRetentouAposAcordar) {
           clearTimeout(temporizador);
           invalidarServidorAcordado();
-          await acordarServidorComPainel(garantirPainel, { atualizarBotao: false });
+          await acordarServidorComPainel(garantirPainel, { atualizarBotao: false, signal: op.sinal });
           garantirPainel().atualizar({
             mensagem: "Servidor pronto! Carregando roteiro de exemplo...",
             detalhe: "Tentando de novo automaticamente.",
@@ -251,33 +358,48 @@ async function carregarRoteiroDeExemplo(destinoPreferido = "") {
         }
         if (painelProgresso) restaurarVisaoAnterior(backupAnterior);
         const erroTraduzido = await interpretarErroHttp(resposta, null, corpo);
-        ctrlForm.mostrarErro(erroTraduzido.mensagem, erroTraduzido.itens, {
-          titulo: erroTraduzido.titulo || "Não foi possível carregar o exemplo",
+        mostrarFalha(erroTraduzido, {
           aoTentarDeNovo: () => carregarRoteiroDeExemplo(destinoPreferido),
+          destino: consulta,
+          tituloPadrao: "Não foi possível carregar o exemplo",
+          semExemplo: true,
         });
         return;
       }
 
       marcarServidorAcordado();
-      const pacote = await resposta.json();
-      if (pacoteEhValido(pacote)) {
+      let pacote = null;
+      try {
+        pacote = await resposta.json();
+      } catch {
+        pacote = null;
+      }
+      if (pacoteEhValido(pacote) && pacote.dados.roteiro.dias.length > 0) {
         estado.cacheExemplos.set(chave, pacote);
         aplicarPacoteExemplo(pacote);
       } else {
-        if (painelProgresso) restaurarVisaoAnterior(backupAnterior);
-        ctrlForm.mostrarErro("Não foi possível carregar o roteiro de exemplo agora.", [], {
-          titulo: "Resposta inesperada",
-          aoTentarDeNovo: () => carregarRoteiroDeExemplo(destinoPreferido),
+        renderizarEstadoSemDados(refs.resultado, {
+          titulo: "Exemplo indisponível no momento",
+          mensagem: "O roteiro de exemplo voltou vazio ou em um formato inesperado.",
+          dica: "Você pode tentar carregar de novo ou preencher o formulário acima para criar seu próprio roteiro.",
+          acoes: [
+            { rotulo: "Tentar de novo", aoClicar: () => carregarRoteiroDeExemplo(destinoPreferido), principal: true },
+            { rotulo: "Ir para o formulário", aoClicar: irParaFormulario },
+          ],
         });
       }
     } finally {
       clearTimeout(temporizador);
+      op.sinal.removeEventListener("abort", aoCancelarOp);
     }
   };
 
   try {
     if (!servidorEstaQuente()) {
-      const { acordou } = await acordarServidorComPainel(garantirPainel, { atualizarBotao: false });
+      const { acordou } = await acordarServidorComPainel(garantirPainel, {
+        atualizarBotao: false,
+        signal: op.sinal,
+      });
       if (acordou && painelProgresso) {
         painelProgresso.atualizar({
           mensagem: "Servidor pronto! Carregando roteiro de exemplo...",
@@ -291,17 +413,28 @@ async function carregarRoteiroDeExemplo(destinoPreferido = "") {
     await tentarBuscarExemplo(false);
   } catch (erro) {
     if (painelProgresso) restaurarVisaoAnterior(backupAnterior);
+    if (op.sinal.aborted) {
+      tratarCancelamento(
+        op.motivo,
+        () => carregarRoteiroDeExemplo(destinoPreferido),
+        consulta,
+        "A conexão caiu enquanto carregávamos o exemplo. Verifique sua internet e toque em “Tentar de novo”."
+      );
+      return;
+    }
     const erroTraduzido = interpretarErroExcecao(erro);
-    const mensagem =
-      erroTraduzido.tipo === "ia_lenta"
-        ? "O carregamento do exemplo demorou mais do que o esperado. Toque em “Tentar de novo”."
-        : erroTraduzido.mensagem;
-    ctrlForm.mostrarErro(mensagem, erroTraduzido.itens, {
-      titulo: erroTraduzido.titulo || "Falha ao carregar exemplo",
+    if (erroTraduzido.tipo === "ia_lenta") {
+      erroTraduzido.mensagem = "O carregamento do exemplo demorou mais do que o esperado. Toque em “Tentar de novo”.";
+    }
+    mostrarFalha(erroTraduzido, {
       aoTentarDeNovo: () => carregarRoteiroDeExemplo(destinoPreferido),
+      destino: consulta,
+      tituloPadrao: "Falha ao carregar exemplo",
+      semExemplo: true,
     });
   } finally {
     clearTimeout(temporizador);
+    encerrarOperacao(op);
     definirOcupado(false);
   }
 }
@@ -312,7 +445,16 @@ async function executarGeracaoRoteiro(pedido) {
   ctrlForm.esconderErro();
   ctrlForm.limparMarcacoesDeErro();
 
+  if (estaOffline()) {
+    mostrarFalha(interpretarErroExcecao(criarErroOffline()), {
+      aoTentarDeNovo: () => executarGeracaoRoteiro(pedido),
+      destino: pedido.destino,
+    });
+    return;
+  }
+
   const backupAnterior = estado.ultimoRoteiro;
+  const op = iniciarOperacao();
   definirOcupado(true, "ia");
 
   const painelProgresso = renderizarEsqueleto(refs.resultado, pedido.dias, {
@@ -320,12 +462,17 @@ async function executarGeracaoRoteiro(pedido) {
     detalhe: "Conectando ao servidor e preparando sua programação personalizada.",
     progresso: null,
     modo: "normal",
+    aoCancelar: () => op.cancelar("usuario"),
   });
 
   const chaveIdempotencia = gerarChaveIdempotencia(pedido);
 
   const dispararPedidoIA = async (jaRetentouAposAcordar = false) => {
+    checarCancelado(op.sinal);
     const controle = new AbortController();
+    const aoCancelarOp = () => controle.abort();
+    op.sinal.addEventListener("abort", aoCancelarOp, { once: true });
+
     const inicioChamadaIA = Date.now();
     const temporizadorTimeout = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
     let intervaloIaLenta = null;
@@ -357,7 +504,7 @@ async function executarGeracaoRoteiro(pedido) {
           clearTimeout(temporizadorIaLenta);
           clearInterval(intervaloIaLenta);
           invalidarServidorAcordado();
-          await acordarServidorComPainel(() => painelProgresso, { atualizarBotao: true });
+          await acordarServidorComPainel(() => painelProgresso, { atualizarBotao: true, signal: op.sinal });
           definirOcupado(true, "ia");
           painelProgresso.atualizar({
             mensagem: "Servidor acordado! Gerando seu roteiro com IA...",
@@ -371,34 +518,50 @@ async function executarGeracaoRoteiro(pedido) {
 
         restaurarVisaoAnterior(backupAnterior);
         const erroTraduzido = await interpretarErroHttp(resposta, ctrlForm.marcarCampo, corpo);
-        ctrlForm.mostrarErro(erroTraduzido.mensagem, erroTraduzido.itens, {
-          titulo: erroTraduzido.titulo,
-          aoTentarDeNovo: erroTraduzido.podeTentarDeNovo ? () => executarGeracaoRoteiro(pedido) : undefined,
-          acaoSecundaria:
-            erroTraduzido.tipo === "ia_fora_do_ar"
-              ? { rotulo: "Ver roteiro de exemplo", aoClicar: () => carregarRoteiroDeExemplo(pedido.destino) }
-              : undefined,
+        mostrarFalha(erroTraduzido, {
+          aoTentarDeNovo: () => executarGeracaoRoteiro(pedido),
+          destino: pedido.destino,
         });
         return;
       }
 
       marcarServidorAcordado();
-      const dados = await resposta.json();
+      let dados = null;
+      try {
+        dados = await resposta.json();
+      } catch {
+        dados = null; // corpo vazio ou JSON inválido (ex.: página de erro de proxy)
+      }
+      if (!pacoteEhValido({ pedido, dados })) {
+        restaurarVisaoAnterior(backupAnterior);
+        ctrlForm.mostrarErro("O servidor respondeu em um formato inesperado. Toque em “Tentar de novo”.", [], {
+          titulo: "Resposta inesperada",
+          aoTentarDeNovo: () => executarGeracaoRoteiro(pedido),
+          tipo: "erro_desconhecido",
+        });
+        return;
+      }
       resetarInteracoes();
       estado.ultimoRoteiro = { pedido, dados };
       salvarNoNavegador(atualizarBarraRecentes);
-      exibirResultado(pedido, dados);
-      mostrarToast("Roteiro gerado e orçamento auditado!");
+      exibirResultado(pedido, dados, { rolar: true }, { aoTentarDeNovo: () => executarGeracaoRoteiro(pedido) });
+      if (dados.roteiro.dias.length > 0) {
+        mostrarToast("Roteiro gerado e orçamento auditado!");
+      }
     } finally {
       clearTimeout(temporizadorTimeout);
       clearTimeout(temporizadorIaLenta);
       clearInterval(intervaloIaLenta);
+      op.sinal.removeEventListener("abort", aoCancelarOp);
     }
   };
 
   try {
     if (!servidorEstaQuente()) {
-      const { acordou } = await acordarServidorComPainel(() => painelProgresso, { atualizarBotao: true });
+      const { acordou } = await acordarServidorComPainel(() => painelProgresso, {
+        atualizarBotao: true,
+        signal: op.sinal,
+      });
       if (acordou) {
         definirOcupado(true, "ia");
         painelProgresso.atualizar({
@@ -413,16 +576,22 @@ async function executarGeracaoRoteiro(pedido) {
     await dispararPedidoIA(false);
   } catch (erro) {
     restaurarVisaoAnterior(backupAnterior);
+    if (op.sinal.aborted) {
+      tratarCancelamento(
+        op.motivo,
+        () => executarGeracaoRoteiro(pedido),
+        pedido.destino,
+        "A conexão caiu durante a geração do roteiro. Seus dados continuam preenchidos — toque em “Tentar de novo” quando a internet voltar."
+      );
+      return;
+    }
     const erroTraduzido = interpretarErroExcecao(erro);
-    ctrlForm.mostrarErro(erroTraduzido.mensagem, erroTraduzido.itens, {
-      titulo: erroTraduzido.titulo,
-      aoTentarDeNovo: erroTraduzido.podeTentarDeNovo ? () => executarGeracaoRoteiro(pedido) : undefined,
-      acaoSecundaria:
-        erroTraduzido.tipo === "ia_fora_do_ar"
-          ? { rotulo: "Ver roteiro de exemplo", aoClicar: () => carregarRoteiroDeExemplo(pedido.destino) }
-          : undefined,
+    mostrarFalha(erroTraduzido, {
+      aoTentarDeNovo: () => executarGeracaoRoteiro(pedido),
+      destino: pedido.destino,
     });
   } finally {
+    encerrarOperacao(op);
     definirOcupado(false);
   }
 }
