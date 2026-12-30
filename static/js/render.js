@@ -281,10 +281,10 @@ export function renderizarEstadoSemDados(resultadoEl, { titulo, mensagem, dica, 
 }
 
 export function irParaFormulario() {
-  const linkPlanejar = document.querySelector('.nav-links a[data-aba-alvo="planejar"]');
+  const linkPlanejador = document.querySelector('.nav-links a[data-aba-alvo="planejador"]');
   const secaoForm = document.getElementById("planejador");
-  if (secaoForm && secaoForm.hidden && linkPlanejar) {
-    linkPlanejar.click();
+  if (secaoForm && secaoForm.hidden && linkPlanejador) {
+    linkPlanejador.click();
   }
   const formEl = document.getElementById("form-roteiro");
   const toggleBtn = document.getElementById("toggle-formulario");

@@ -6,14 +6,14 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Planeje roteiros de viagem dia a dia com inteligência artificial e orçamento auditado no servidor.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#141414">
+  <meta name="theme-color" content="#4F46E5">
   <title>Voyage IA — Planejador de Viagem com IA</title>
-  <link rel="icon" href="/favicon.svg?v=8" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg?v=9" type="image/svg+xml">
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/hero-viagem.jpg" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="/style.css?v=14">
-  <script type="module" src="/js/main.js?v=14" defer></script>
+  <link rel="stylesheet" href="/style.css?v=17">
+  <script type="module" src="/js/main.js?v=17" defer></script>
   <script nomodule src="/js/navegador-antigo.js" defer></script>
 </head>
 <body>
@@ -25,7 +25,7 @@
   <!-- ==================== HERO SPLIT-SCREEN ==================== -->
   <header class="hero-wrapper">
     <nav class="navbar" aria-label="Navegação principal">
-      <a class="marca" href="#planejar" id="topo" data-aba-alvo="planejar">
+      <a class="marca" href="#planejador" id="topo" data-aba-alvo="planejador">
         <span class="icone-badge-40" aria-hidden="true">
           <svg class="icone-20" viewBox="0 0 24 24">
             <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="currentColor"/>
@@ -38,7 +38,7 @@
       </a>
 
       <ul class="nav-links">
-        <li><a class="nav-ativo" href="#planejar" data-aba-alvo="planejar" aria-current="page">Planejar</a></li>
+        <li><a class="nav-ativo" href="#planejador" data-aba-alvo="planejador" aria-current="page">Planejar</a></li>
         <li><a href="#como-funciona" data-aba-alvo="como-funciona">Como funciona</a></li>
         <li><a href="#destinos-populares" data-aba-alvo="destinos">Destinos</a></li>
         <li><a href="#resultado" data-aba-alvo="resultado">Roteiro <span class="aba-indicador" hidden aria-hidden="true"></span></a></li>
@@ -62,7 +62,7 @@
       </div>
     </nav>
 
-    <div class="hero-split" data-aba-secao="planejar">
+    <div class="hero-split" data-aba-secao="planejador">
       <div class="hero-copy">
         <span class="badge-tag badge-new">Roteiros Sob Medida</span>
         <h1 class="titulo-display">Viaje mais, planeje com <em>tranquilidade</em></h1>
@@ -128,12 +128,12 @@
       </div>
 
       <div class="secao-aba-cta">
-        <a href="#planejar" class="btn btn-escuro" data-aba-alvo="planejar">Começar a planejar</a>
+        <a href="#planejador" class="btn btn-escuro">Começar a planejar</a>
       </div>
     </section>
 
     <!-- ==================== FORMULÁRIO ==================== -->
-    <section id="planejador" class="secao-form" data-aba-secao="planejar" aria-labelledby="titulo-form" tabindex="-1">
+    <section id="planejador" class="secao-form" data-aba-secao="planejador" aria-labelledby="titulo-form" tabindex="-1">
       <div class="cartao form-card">
         <div class="form-topo">
           <h2 id="titulo-form" class="titulo-h2">Configure sua próxima viagem</h2>
@@ -339,9 +339,11 @@
                 data-orcamento="3600" data-epoca="outubro (outono)"
                 data-interesses="cultura,historia,gastronomia" data-ritmo="moderado"
                 data-obs="Queremos andar no Elétrico 28 e provar pastéis de nata.">
-          <img src="/destino-lisboa.jpg" alt="" class="card-destino-img" width="560" height="700" loading="lazy" decoding="async">
-          <span class="card-destino-topo">
-            <span class="card-destino-badge">3 dias · R$ 3.600</span>
+          <span class="card-destino-midia">
+            <img src="/destino-lisboa.jpg" alt="" class="card-destino-img" width="560" height="700" loading="lazy" decoding="async">
+            <span class="card-destino-topo">
+              <span class="card-destino-badge">3 dias · R$ 3.600</span>
+            </span>
           </span>
           <span class="card-destino-glass">
             <span class="card-destino-info">
@@ -349,7 +351,7 @@
               <small class="card-destino-pais">Cultura e Gastronomia</small>
             </span>
             <span class="card-destino-play" aria-hidden="true">
-              <svg class="icone-16" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>
+              <svg class="icone-16" viewBox="0 0 24 24"><path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
           </span>
         </button>
@@ -359,9 +361,11 @@
                 data-orcamento="2800" data-epoca="maio (estação seca)"
                 data-interesses="natureza,aventura,cultura" data-ritmo="moderado"
                 data-obs="Base em Lençóis, foco em trilhas e cachoeiras clássicas.">
-          <img src="/destino-chapada.jpg" alt="" class="card-destino-img" width="560" height="373" loading="lazy" decoding="async">
-          <span class="card-destino-topo">
-            <span class="card-destino-badge">3 dias · R$ 2.800</span>
+          <span class="card-destino-midia">
+            <img src="/destino-chapada.jpg" alt="" class="card-destino-img" width="560" height="373" loading="lazy" decoding="async">
+            <span class="card-destino-topo">
+              <span class="card-destino-badge">3 dias · R$ 2.800</span>
+            </span>
           </span>
           <span class="card-destino-glass">
             <span class="card-destino-info">
@@ -369,7 +373,7 @@
               <small class="card-destino-pais">Natureza e Trilhas</small>
             </span>
             <span class="card-destino-play" aria-hidden="true">
-              <svg class="icone-16" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>
+              <svg class="icone-16" viewBox="0 0 24 24"><path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
           </span>
         </button>
@@ -379,9 +383,11 @@
                 data-orcamento="3000" data-epoca="julho (inverno)"
                 data-interesses="gastronomia,natureza,cultura" data-ritmo="tranquilo"
                 data-obs="Viagem em casal, preferência por passeios aconchegantes e fondue.">
-          <img src="/destino-gramado.jpg" alt="" class="card-destino-img" width="560" height="863" loading="lazy" decoding="async">
-          <span class="card-destino-topo">
-            <span class="card-destino-badge">3 dias · R$ 3.000</span>
+          <span class="card-destino-midia">
+            <img src="/destino-gramado.jpg" alt="" class="card-destino-img" width="560" height="863" loading="lazy" decoding="async">
+            <span class="card-destino-topo">
+              <span class="card-destino-badge">3 dias · R$ 3.000</span>
+            </span>
           </span>
           <span class="card-destino-glass">
             <span class="card-destino-info">
@@ -389,7 +395,7 @@
               <small class="card-destino-pais">Charme e Inverno</small>
             </span>
             <span class="card-destino-play" aria-hidden="true">
-              <svg class="icone-16" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>
+              <svg class="icone-16" viewBox="0 0 24 24"><path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
           </span>
         </button>
@@ -537,7 +543,7 @@
 
   <!-- Bottom Navigation Mobile -->
   <nav class="bottom-nav" aria-label="Navegação rápida móvel">
-    <a href="#planejar" class="bottom-nav-item nav-ativo" data-aba-alvo="planejar" aria-current="page">
+    <a href="#planejador" class="bottom-nav-item nav-ativo" data-aba-alvo="planejador" aria-current="page">
       <svg class="icone-16" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
         <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>

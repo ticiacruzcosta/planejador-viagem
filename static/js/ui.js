@@ -68,25 +68,30 @@ export function configurarNavegacaoPorAbas() {
   }
 
   const MAPA_HASH_ABA = {
-    "#topo": "planejar",
-    "#planejar": "planejar",
+    "#topo": "planejador",
+    "#planejador": "planejador",
     "#como-funciona": "como-funciona",
     "#destinos-populares": "destinos",
     "#resultado": "resultado",
     "#duvidas": "duvidas",
   };
   const MAPA_ABA_HASH = {
-    planejar: "#planejar",
+    planejador: "#planejador",
     "como-funciona": "#como-funciona",
     destinos: "#destinos-populares",
     resultado: "#resultado",
     duvidas: "#duvidas",
   };
 
-  let abaAtual = "planejar";
+  let abaAtual = "planejador";
+
+  const prefereMovimentoReduzido = () =>
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const ativarAba = (chave, { atualizarHash = true, rolar = true } = {}) => {
-    const alvo = MAPA_ABA_HASH[chave] ? chave : "planejar";
+    const alvo = MAPA_ABA_HASH[chave] ? chave : "planejador";
     abaAtual = alvo;
 
     for (const secao of secoes) {
@@ -96,7 +101,7 @@ export function configurarNavegacaoPorAbas() {
 
     for (const link of linksAlvo) {
       const ativo = link.getAttribute("data-aba-alvo") === alvo;
-      if (link.classList.contains("btn")) continue;
+      if (link.classList.contains("btn") || link.classList.contains("marca")) continue;
       link.classList.toggle("nav-ativo", ativo);
       if (ativo) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -109,7 +114,7 @@ export function configurarNavegacaoPorAbas() {
 
     const ctaFinal = document.querySelector(".cta-final");
     if (ctaFinal) {
-      ctaFinal.hidden = alvo === "planejar" || alvo === "resultado";
+      ctaFinal.hidden = alvo === "planejador" || alvo === "resultado";
     }
 
     if (atualizarHash && typeof window !== "undefined") {
@@ -120,16 +125,36 @@ export function configurarNavegacaoPorAbas() {
     }
 
     if (rolar && typeof window !== "undefined") {
-      const prefereMovimentoReduzido =
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: prefereMovimentoReduzido ? "auto" : "smooth" });
+      window.scrollTo({ top: 0, behavior: prefereMovimentoReduzido() ? "auto" : "smooth" });
+    }
+  };
+
+  const irParaSecaoPlanejador = ({ focarSecao = false } = {}) => {
+    ativarAba("planejador", { atualizarHash: true, rolar: false });
+    const formEl = document.getElementById("form-roteiro");
+    const toggleBtn = document.getElementById("toggle-formulario");
+    if (formEl && formEl.hidden) {
+      formEl.hidden = false;
+      if (toggleBtn) {
+        toggleBtn.setAttribute("aria-expanded", "true");
+        toggleBtn.textContent = "Recolher formulário";
+      }
+    }
+    const secaoPlanejador = document.getElementById("planejador");
+    if (secaoPlanejador) {
+      secaoPlanejador.scrollIntoView({
+        behavior: prefereMovimentoReduzido() ? "auto" : "smooth",
+        block: "start",
+      });
+      if (focarSecao) {
+        secaoPlanejador.focus({ preventScroll: true });
+      }
     }
   };
 
   const sincronizarComHash = ({ rolar = false } = {}) => {
     const hash = typeof window !== "undefined" ? window.location.hash : "";
-    const chave = MAPA_HASH_ABA[hash] || "planejar";
+    const chave = MAPA_HASH_ABA[hash] || "planejador";
     ativarAba(chave, { atualizarHash: false, rolar });
   };
 
@@ -142,9 +167,21 @@ export function configurarNavegacaoPorAbas() {
     });
   }
 
-  for (const linkInterno of document.querySelectorAll('.rodape a[href^="#"], .cta-final a[href^="#"]')) {
+  for (const linkInterno of document.querySelectorAll('a[href^="#"]:not([data-aba-alvo])')) {
     linkInterno.addEventListener("click", (ev) => {
       const hash = linkInterno.getAttribute("href");
+      if (hash === "#topo") {
+        ev.preventDefault();
+        if (typeof window !== "undefined") {
+          window.scrollTo({ top: 0, behavior: prefereMovimentoReduzido() ? "auto" : "smooth" });
+        }
+        return;
+      }
+      if (hash === "#planejador") {
+        ev.preventDefault();
+        irParaSecaoPlanejador({ focarSecao: linkInterno.classList.contains("pular") });
+        return;
+      }
       const alvo = MAPA_HASH_ABA[hash];
       if (!alvo) return;
       ev.preventDefault();
@@ -156,7 +193,7 @@ export function configurarNavegacaoPorAbas() {
     window.addEventListener("hashchange", () => sincronizarComHash({ rolar: true }));
     sincronizarComHash({ rolar: false });
   } else {
-    ativarAba("planejar", { atualizarHash: false, rolar: false });
+    ativarAba("planejador", { atualizarHash: false, rolar: false });
   }
 
   return {
