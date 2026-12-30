@@ -107,6 +107,11 @@ export function configurarNavegacaoPorAbas() {
       barraFixa.hidden = true;
     }
 
+    const ctaFinal = document.querySelector(".cta-final");
+    if (ctaFinal) {
+      ctaFinal.hidden = alvo === "planejar" || alvo === "resultado";
+    }
+
     if (atualizarHash && typeof window !== "undefined") {
       const hashDesejado = MAPA_ABA_HASH[alvo];
       if (window.location.hash !== hashDesejado) {

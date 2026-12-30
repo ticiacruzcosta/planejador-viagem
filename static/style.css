@@ -328,6 +328,9 @@ input, textarea, fieldset, button {
   padding-left: var(--s-6);
   padding-right: var(--s-6);
 }
+.pagina {
+  min-height: 45vh;
+}
 @media (max-width: 640px) {
   .hero-wrapper,
   .pagina,
@@ -383,7 +386,10 @@ input, textarea, fieldset, button {
 /* ---------- Navbar e Toggle Switch (>= 44x44px + :active) ---------- */
 .hero-wrapper {
   padding-top: var(--s-4);
-  padding-bottom: var(--s-8);
+  padding-bottom: var(--s-6);
+}
+.hero-wrapper:has(.hero-split[hidden]) {
+  padding-bottom: var(--s-4);
 }
 
 .navbar {
@@ -423,20 +429,27 @@ input, textarea, fieldset, button {
   margin: 0;
   padding: 0;
   display: flex;
-  gap: var(--s-6);
-  font-size: 1rem;
+  gap: var(--s-2);
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 .nav-links a {
   min-height: var(--alvo-toque);
   display: inline-flex;
   align-items: center;
-  padding: 0 var(--s-2);
-  border-bottom: 2px solid transparent;
-  transition: border-color 0.15s, transform 0.1s;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-8);
+  color: var(--texto-suave);
+  transition: background 0.15s, color 0.15s, transform 0.1s;
 }
-.nav-links a:hover,
-.nav-links a.nav-ativo { border-bottom-color: var(--laranja); }
+.nav-links a:hover {
+  background: var(--campo-fundo);
+  color: var(--texto);
+}
+.nav-links a.nav-ativo {
+  background: var(--btn-primario-bg);
+  color: var(--btn-primario-texto);
+}
 .nav-links a:active { transform: scale(0.97); }
 @media (max-width: 860px) { .nav-links { display: none; } }
 
